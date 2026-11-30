@@ -58,8 +58,14 @@ function logActivity(ip, user, type, detail) {
 function ensureDataDir() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {} }
 function readJSON(file, fallback) { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) { return fallback; } }
 function writeJSON(file, data) { try { fs.writeFileSync(file, JSON.stringify(data, null, 2)); } catch (_) {} }
-function getUsers() { return readJSON(USERS_FILE, []); }
-function writeUsers(u) { writeJSON(USERS_FILE, u); }
+let userCache = null;
+function getUsers() {
+  if (userCache) return userCache;
+  const disk = readJSON(USERS_FILE, []);
+  userCache = Array.isArray(disk) ? disk : [];
+  return userCache;
+}
+function writeUsers(u) { userCache = u; writeJSON(USERS_FILE, u); }
 let sessionCache = null;
 function getSessions() {
   if (sessionCache) return sessionCache;
