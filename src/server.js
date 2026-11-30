@@ -479,6 +479,14 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405); return res.end("Method Not Allowed");
   }
+  const PROTECTED_FILES = new Set(["/script.js", "/style.css", "/video.js"]);
+  if (PROTECTED_FILES.has(pathname)) {
+    const referer = req.headers["referer"] || "";
+    let sameOrigin = false;
+    try { sameOrigin = new URL(referer).host === (req.headers.host || ""); } catch (_) {}
+    if (!sameOrigin) { res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Accès refusé."); }
+  }
+
   const route = ROUTES[pathname];
   const rel = (pathname === "/direct" || pathname.startsWith("/direct/"))
     ? "/direct.html"
