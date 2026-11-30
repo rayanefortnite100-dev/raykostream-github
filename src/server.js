@@ -60,8 +60,13 @@ function readJSON(file, fallback) { try { return JSON.parse(fs.readFileSync(file
 function writeJSON(file, data) { try { fs.writeFileSync(file, JSON.stringify(data, null, 2)); } catch (_) {} }
 function getUsers() { return readJSON(USERS_FILE, []); }
 function writeUsers(u) { writeJSON(USERS_FILE, u); }
-function getSessions() { return readJSON(SESSIONS_FILE, {}); }
-function writeSessions(s) { writeJSON(SESSIONS_FILE, s); }
+let sessionCache = null;
+function getSessions() {
+  if (sessionCache) return sessionCache;
+  sessionCache = readJSON(SESSIONS_FILE, {});
+  return sessionCache;
+}
+function writeSessions(s) { sessionCache = s; writeJSON(SESSIONS_FILE, s); }
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
   return { salt, hash: crypto.scryptSync(password, salt, 64).toString("hex") };
 }
