@@ -408,6 +408,8 @@ const server = http.createServer(async (req, res) => {
       }
       const id = crypto.randomUUID();
       let streamUrl = data.url;
+      // northlive renvoie parfois "&pt=" au lieu de "?pt=" -> normaliser
+      if (!streamUrl.includes("?")) streamUrl = streamUrl.replace(/&pt=/, "?pt=");
       if (!/[?&]pt=/.test(streamUrl)) streamUrl += (streamUrl.includes("?") ? "&" : "?") + "pt=" + encodeURIComponent(NORTHLIVE_PT);
       liveSessions.set(id, { cookie, stream: streamUrl, auth: streamAuth, streamAuth });
       if (liveSessions.size > 200) liveSessions.delete(liveSessions.keys().next().value);
