@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#08070d">
+    <meta name="description" content="Rayko Stream — Chaînes en direct.">
+    <title>Rayko Stream — En Direct</title>
+
+    <link rel="icon" type="image/png" href="/logo.png">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.css">
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.11/dist/hls.min.js"></script>
+</head>
+<body data-page="direct">
+    <div class="background-effects">
+        <div class="background-glow glow-one"></div>
+        <div class="background-glow glow-two"></div>
+        <div class="background-grid"></div>
+    </div>
+
+    <header class="header">
+        <a href="/" class="brand" id="homeButton" aria-label="Rayko Stream - Accueil">
+            <div class="brand-icon">
+                <img src="/logo.png" alt="Logo Rayko Stream" />
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">RAYKO<span>STREAM</span></span>
+                <span class="brand-subtitle">YOUR UNIVERSE OF ENTERTAINMENT</span>
+            </div>
+        </a>
+
+        <nav class="header-nav">
+            <a href="/" class="nav-link" id="homeNav">⌂ Accueil</a>
+            <a href="/catalog" class="nav-link" id="catalogNav">▣ Catalogue</a>
+            <a href="/direct" class="nav-link active" id="liveNav">📺 En Direct</a>
+        </nav>
+
+        <div class="header-right">
+            <div class="api-status" id="apiStatus">
+                <span class="status-dot" id="apiIndicator"></span>
+                <span id="apiStatusText">Connexion API</span>
+            </div>
+            <button type="button" id="blurToggle" class="blur-toggle" title="Flouter les miniatures d'épisodes" aria-pressed="false">
+                <span class="blur-toggle-icon">◉</span>
+                <span class="blur-toggle-label">Miniatures floues</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div style="margin: 8px 0 20px;">
+            <a href="/" style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;background:linear-gradient(135deg,#a855f7,#7e22ce);color:#fff;font-weight:800;text-decoration:none;font-size:14px;">← Revenir à Raykostream</a>
+        </div>
+        <!-- EN DIRECT (LIVE TV) -->
+        <section id="live" class="catalog-section">
+            <div class="catalog-heading">
+                <div>
+                    <span class="section-eyebrow">EN DIRECT DE PARTOUT DANS LE MONDE</span>
+                    <h2>Chaînes <span class="heading-accent">Live</span></h2>
+                </div>
+                <div class="catalog-count">
+                    <span id="liveCount">0</span>
+                    <span>chaînes</span>
+                </div>
+            </div>
+
+            <div class="explorer-layout">
+                <aside class="explorer-sidebar">
+                    <div class="filter-group">
+                        <h3>Rechercher une chaîne</h3>
+                        <input type="text" id="liveSearchInput" class="filter-input" placeholder="Ex: BEIN SPORTS...">
+                    </div>
+                    <div class="filter-group">
+                        <h3>Catégories</h3>
+                        <div id="liveCategories">
+                            <button class="filter-btn active" data-live-category="all">Toutes les chaînes</button>
+                        </div>
+                    </div>
+                </aside>
+
+                <div class="explorer-content">
+                    <div id="liveGrid" class="media-grid"></div>
+                    <div id="livePagination" class="explorer-pagination" hidden>
+                        <button type="button" id="livePrevPage" class="filter-btn">← Précédent</button>
+                        <span id="livePageInfo" style="margin:0 12px;color:var(--text-soft);font-weight:700;">Page 1 / 1</span>
+                        <button type="button" id="liveNextPage" class="filter-btn">Suivant →</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LECTREUR -->
+        <section id="playerSection" class="player-section hidden" hidden>
+            <div class="player-heading">
+                <div>
+                    <span class="section-eyebrow">RAYKO PLAYER</span>
+                    <h2 id="playerTitle">Lecture en cours</h2>
+                </div>
+                <button type="button" id="closePlayerButton" class="close-player-button">
+                    <span>✕</span> Fermer
+                </button>
+            </div>
+            <div class="player-wrapper">
+                <video id="raykoPlayer"
+                    class="video-js vjs-big-play-centered vjs-fluid"
+                    controls preload="auto" playsinline>
+                    <p class="vjs-no-js">Active JavaScript pour utiliser le lecteur vidéo.</p>
+                </video>
+                <div id="playerMessage" class="player-message"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-brand">
+            <div class="footer-dragon">🐉</div>
+            <span>RAYKO<span>STREAM</span></span>
+        </div>
+        <p>Une expérience de streaming pensée pour toi.</p>
+        <div class="footer-bottom">
+            <span>© 2026 Rayko Stream</span>
+            <span class="footer-credit">DESIGNED BY RAYKO</span>
+        </div>
+    </footer>
+
+    <script src="https://vjs.zencdn.net/8.23.4/video.min.js"></script>
+    <script src="/script.js"></script>
+
+    <style>
+        .hidden, [hidden] { display: none !important; }
+        .detail-section:not(.hidden), .player-section:not(.hidden) { display: block; }
+
+        .blur-toggle {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 12px; border: 1px solid var(--border, rgba(192,132,252,.14));
+            border-radius: 20px; background: rgba(168,85,247,.05);
+            color: var(--text-soft, #c4bbd0); font-size: 11px; font-weight: 600;
+            cursor: pointer; transition: all .2s ease; font-family: inherit;
+        }
+        .blur-toggle:hover { background: rgba(168,85,247,.12); color: #fff; }
+        .blur-toggle[aria-pressed="true"] {
+            background: rgba(168,85,247,.18); color: #fff;
+            border-color: rgba(168,85,247,.45);
+        }
+        .blur-toggle-icon { font-size: 13px; }
+        @media (max-width: 720px) {
+            .blur-toggle-label { display: none; }
+        }
+
+        body.episode-thumbs-blurred .episode-thumbnail img { filter: blur(8px) brightness(0.75); }
+        body.episode-thumbs-blurred .episode-thumbnail:hover img { filter: none; }
+
+        .filter-btn.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            border-color: rgba(168, 85, 247, 0.3);
+            color: var(--muted);
+        }
+        .filter-btn.disabled:hover {
+            background: transparent;
+            color: var(--muted);
+        }
+    </style>
+</body>
+</html>

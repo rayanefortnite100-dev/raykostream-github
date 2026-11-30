@@ -1,0 +1,16 @@
+[
+  {
+    "username": "admin",
+    "salt": "77a42c2bb390cf49f156544f8c2ed37a",
+    "hash": "0309ffba246028c62b5c38c7510fe0cd92f4e94148e72be5877340c9b2e98e7355a9dc00d7c60101cbf7056e37a35d05f96143ba08d7ea3506f2ef81c4b483dd",
+    "role": "admin",
+    "createdAt": "2026-11-27T16:05:24.215Z"
+  },
+  {
+    "username": "username",
+    "salt": "0602e8b987535f537ef936004bee6910",
+    "hash": "72ec400dfc28fd50fa9dcacf4647ee61c94bb19921b87b431b18c498b996914af7578ed0993a5bf30e2b43aa9d82af12d86e7d79cf6b64121854d15f794c023a",
+    "role": "vip",
+    "createdAt": "2026-11-28T19:16:11.002Z"
+  }
+]

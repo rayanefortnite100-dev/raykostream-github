@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#08070d">
+    <meta name="description" content="Rayko Stream — Films, séries et animes.">
+    <title>Rayko Stream — Accueil</title>
+
+    <link rel="icon" type="image/png" href="/logo.png">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="home">
+    <div class="background-effects">
+        <div class="background-glow glow-one"></div>
+        <div class="background-glow glow-two"></div>
+        <div class="background-grid"></div>
+    </div>
+
+    <header class="header">
+        <a href="/" class="brand" id="homeButton" aria-label="Rayko Stream - Accueil">
+            <div class="brand-icon">
+                <img src="/logo.png" alt="Logo Rayko Stream" />
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">RAYKO<span>STREAM</span></span>
+                <span class="brand-subtitle">YOUR UNIVERSE OF ENTERTAINMENT</span>
+            </div>
+        </a>
+
+        <nav class="header-nav">
+            <a href="/" class="nav-link active" id="homeNav">⌂ Accueil</a>
+            <a href="/catalog" class="nav-link" id="catalogNav">▣ Catalogue</a>
+            <a href="/direct" class="nav-link" id="liveNav">📺 En Direct</a>
+        </nav>
+
+        <div class="header-right">
+            <div class="api-status" id="apiStatus">
+                <span class="status-dot" id="apiIndicator"></span>
+                <span id="apiStatusText">Connexion API</span>
+            </div>
+            <button type="button" id="blurToggle" class="blur-toggle" title="Flouter les miniatures d'épisodes" aria-pressed="false">
+                <span class="blur-toggle-icon">◉</span>
+                <span class="blur-toggle-label">Miniatures floues</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <section class="search-section">
+            <div class="section-heading">
+                <div>
+                    <span class="section-eyebrow">TROUVE TON PROCHAIN CONTENU</span>
+                    <h2>Que veux-tu regarder ?</h2>
+                </div>
+            </div>
+            <form id="searchForm" class="search-form">
+                <div class="search-input-wrapper">
+                    <span class="search-icon">⌕</span>
+                    <input type="search" id="searchInput"
+                        placeholder="Rechercher un film, une série ou un anime..."
+                        autocomplete="off" required>
+                    <kbd>ENTER</kbd>
+                </div>
+                <button type="submit" id="searchButton" class="search-button">
+                    <span>Rechercher</span>
+                    <span class="button-arrow">→</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- REPRENDRE LA LECTURE -->
+        <section id="resumeSection" class="resume-section">
+            <div class="catalog-heading">
+                <div>
+                    <span class="section-eyebrow">CONTINUE OÙ TU T'ES ARRÊTÉ</span>
+                    <h2>Reprendre la lecture</h2>
+                </div>
+                <button type="button" id="resumeClearAll" class="resume-clear">Tout effacer</button>
+            </div>
+            <div id="resumeGrid" class="scroll-row"></div>
+            <div id="resumeEmpty" class="empty-message" style="display:none;">
+                Aucune lecture en cours pour le moment.
+            </div>
+        </section>
+
+        <div style="text-align:center; margin: 60px 0;">
+            <a href="/catalog" class="hero-button" style="display:inline-flex; align-items:center; gap:9px; padding:13px 24px; border-radius:6px; background:white; color:#08070d; font-size:14px; font-weight:800; text-decoration:none;">
+                <span class="play-icon">▶</span> Explorer le catalogue
+            </a>
+        </div>
+
+        <!-- DÉTAILS -->
+        <section id="detailSection" class="detail-section hidden" hidden>
+            <div class="detail-topbar">
+                <button class="back-button" type="button" id="backToCatalog">
+                    <span>←</span> Retour
+                </button>
+                <span class="detail-topbar-label">DÉTAILS DU CONTENU</span>
+            </div>
+            <div id="detailContent" class="detail-content"></div>
+        </section>
+
+        <!-- LECTEUR -->
+        <section id="playerSection" class="player-section hidden" hidden>
+            <div class="player-heading">
+                <div>
+                    <span class="section-eyebrow">RAYKO PLAYER</span>
+                    <h2 id="playerTitle">Lecture en cours</h2>
+                </div>
+                <button type="button" id="closePlayerButton" class="close-player-button">
+                    <span>✕</span> Fermer
+                </button>
+                <button type="button" id="nextEpisodeTopButton" class="next-episode-top-button" hidden>
+                    ▶ Épisode Suivant
+                </button>
+            </div>
+            <div class="player-wrapper">
+                <video id="raykoPlayer"
+                    class="video-js vjs-big-play-centered vjs-fluid"
+                    controls preload="auto" playsinline>
+                    <p class="vjs-no-js">Active JavaScript pour utiliser le lecteur vidéo.</p>
+                </video>
+                <div id="playerMessage" class="player-message"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-brand">
+            <div class="footer-dragon">🐉</div>
+            <span>RAYKO<span>STREAM</span></span>
+        </div>
+        <p>Une expérience de streaming pensée pour toi.</p>
+        <div class="footer-bottom">
+            <span>© 2026 Rayko Stream</span>
+            <span class="footer-credit">DESIGNED BY RAYKO</span>
+        </div>
+    </footer>
+
+    <script src="https://vjs.zencdn.net/8.23.4/video.min.js"></script>
+    <script src="/script.js"></script>
+
+    <style>
+        .hidden, [hidden] { display: none !important; }
+        .detail-section:not(.hidden), .player-section:not(.hidden) { display: block; }
+
+        .blur-toggle {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 12px; border: 1px solid var(--border, rgba(192,132,252,.14));
+            border-radius: 20px; background: rgba(168,85,247,.05);
+            color: var(--text-soft, #c4bbd0); font-size: 11px; font-weight: 600;
+            cursor: pointer; transition: all .2s ease; font-family: inherit;
+        }
+        .blur-toggle:hover { background: rgba(168,85,247,.12); color: #fff; }
+        .blur-toggle[aria-pressed="true"] {
+            background: rgba(168,85,247,.18); color: #fff;
+            border-color: rgba(168,85,247,.45);
+        }
+        .blur-toggle-icon { font-size: 13px; }
+        @media (max-width: 720px) {
+            .blur-toggle-label { display: none; }
+        }
+
+        body.episode-thumbs-blurred .episode-thumbnail img { filter: blur(8px) brightness(0.75); }
+        body.episode-thumbs-blurred .episode-thumbnail:hover img { filter: none; }
+    </style>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#08070d">
+    <meta name="description" content="Rayko Stream — Films, séries et animes.">
+    <title>Rayko Stream</title>
+
+    <link rel="icon" type="image/png" href="/logo.png">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <div class="background-effects">
+        <div class="background-glow glow-one"></div>
+        <div class="background-glow glow-two"></div>
+        <div class="background-grid"></div>
+    </div>
+
+    <header class="header">
+        <a href="/" class="brand" id="homeButton" aria-label="Rayko Stream - Accueil">
+            <div class="brand-icon">
+                <img src="/logo.png" alt="Logo Rayko Stream" />
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">RAYKO<span>STREAM</span></span>
+                <span class="brand-subtitle">YOUR UNIVERSE OF ENTERTAINMENT</span>
+            </div>
+        </a>
+
+        <nav class="header-nav">
+            <a href="/" class="nav-link active" id="homeNav">⌂ Accueil</a>
+            <a href="#catalog" class="nav-link" id="catalogNav">▣ Catalogue</a>
+            <a href="/direct" class="nav-link" id="liveNav">📺 En Direct</a>
+        </nav>
+
+        <div class="header-right">
+            <div class="api-status" id="apiStatus">
+                <span class="status-dot" id="apiIndicator"></span>
+                <span id="apiStatusText">Connexion API</span>
+            </div>
+            <button type="button" id="blurToggle" class="blur-toggle" title="Flouter les miniatures d'épisodes" aria-pressed="false">
+                <span class="blur-toggle-icon">◉</span>
+                <span class="blur-toggle-label">Miniatures floues</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <section class="hero" id="home">
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <div class="hero-label">
+                    <span class="hero-label-dot"></span>
+                    <span>RAYKO STREAM ORIGINAL</span>
+                </div>
+                <h1>TON UNIVERS.<br><span>SANS LIMITES.</span></h1>
+                <p class="hero-description">
+                    Découvre un univers de films, séries et animes.
+                    Retrouve tes contenus préférés au même endroit.
+                </p>
+                <div class="hero-actions">
+                    <a href="#catalog" class="hero-button">
+                        <span class="play-icon">▶</span> Explorer le catalogue
+                    </a>
+                </div>
+            </div>
+            <div class="hero-bottom-line"></div>
+        </section>
+
+        <section class="search-section">
+            <div class="section-heading">
+                <div>
+                    <span class="section-eyebrow">TROUVE TON PROCHAIN CONTENU</span>
+                    <h2>Que veux-tu regarder ?</h2>
+                </div>
+            </div>
+            <form id="searchForm" class="search-form">
+                <div class="search-input-wrapper">
+                    <span class="search-icon">⌕</span>
+                    <input type="search" id="searchInput"
+                        placeholder="Rechercher un film, une série ou un anime..."
+                        autocomplete="off" required>
+                    <kbd>ENTER</kbd>
+                </div>
+                <button type="submit" id="searchButton" class="search-button">
+                    <span>Rechercher</span>
+                    <span class="button-arrow">→</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- REPRENDRE LA LECTURE -->
+        <section id="resumeSection" class="resume-section">
+            <div class="catalog-heading">
+                <div>
+                    <span class="section-eyebrow">CONTINUE OÙ TU T'ES ARRÊTÉ</span>
+                    <h2>Reprendre la lecture</h2>
+                </div>
+                <button type="button" id="resumeClearAll" class="resume-clear">Tout effacer</button>
+            </div>
+            <div id="resumeGrid" class="scroll-row"></div>
+            <div id="resumeEmpty" class="empty-message" style="display:none;">
+                Aucune lecture en cours pour le moment.
+            </div>
+        </section>
+
+        <!-- EXPLORATEUR / CATALOGUE -->
+        <section id="catalog" class="catalog-section">
+            <div class="catalog-heading">
+                <div>
+                    <span class="section-eyebrow">DÉCOUVRE TON PROCHAIN FAVORI</span>
+                    <h2>Explorateur <span class="heading-accent">Rayko</span></h2>
+                </div>
+                <div class="catalog-count">
+                    <span id="resultCount">0</span>
+                    <span>résultats</span>
+                </div>
+            </div>
+
+            <div class="explorer-layout">
+                <aside class="explorer-sidebar">
+                    <div class="filter-group">
+                        <h3>Catégories</h3>
+                        <button class="filter-btn active" data-filter="trending">🔥 Tendances</button>
+                        <button class="filter-btn" data-filter="movie">🎬 Films populaires</button>
+                        <button class="filter-btn" data-filter="tv">📺 Séries & Animes</button>
+                    </div>
+                    <div class="filter-group">
+                        <h3>Genres</h3>
+                        <button class="filter-btn" data-filter="genre-28">Action</button>
+                        <button class="filter-btn" data-filter="genre-12">Aventure</button>
+                        <button class="filter-btn" data-filter="genre-16">Animation / Anime</button>
+                        <button class="filter-btn" data-filter="genre-35">Comédie</button>
+                        <button class="filter-btn" data-filter="genre-80">Crime</button>
+                        <button class="filter-btn" data-filter="genre-99">Documentaire</button>
+                        <button class="filter-btn" data-filter="genre-18">Drame</button>
+                        <button class="filter-btn" data-filter="genre-14">Fantastique</button>
+                        <button class="filter-btn" data-filter="genre-27">Horreur</button>
+                        <button class="filter-btn" data-filter="genre-9648">Mystère</button>
+                        <button class="filter-btn" data-filter="genre-10749">Romance</button>
+                        <button class="filter-btn" data-filter="genre-878">Science-Fiction</button>
+                        <button class="filter-btn" data-filter="genre-53">Thriller</button>
+                    </div>
+                    <div class="filter-group">
+                        <h3>Langue</h3>
+                        <button class="filter-btn" data-filter="lang-fr">VOSTFR / VF (Français)</button>
+                        <button class="filter-btn" data-filter="lang-ja">VO (Japonais)</button>
+                        <button class="filter-btn" data-filter="lang-en">VO (Anglais)</button>
+                    </div>
+                </aside>
+
+                <div class="explorer-content">
+                    <div id="catalogMessage" class="catalog-message" style="display:none;">
+                        <div class="empty-state-icon">✦</div>
+                        <h3 id="explorerTitle">Tendances du jour</h3>
+                        <p id="explorerDesc">Chargement des contenus...</p>
+                    </div>
+                    <div id="mediaGrid" class="media-grid"></div>
+                    <div id="explorerPagination" class="explorer-pagination" hidden>
+                        <button type="button" id="explorerPrevPage" class="filter-btn">← Précédent</button>
+                        <span id="explorerPageInfo" style="margin:0 12px;color:var(--text-soft);font-weight:700;">Page 1 / 1</span>
+                        <button type="button" id="explorerNextPage" class="filter-btn">Suivant →</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DÉTAILS -->
+        <section id="detailSection" class="detail-section hidden" hidden>
+            <div class="detail-topbar">
+                <button class="back-button" type="button" id="backToCatalog">
+                    <span>←</span> Retour
+                </button>
+                <span class="detail-topbar-label">DÉTAILS DU CONTENU</span>
+            </div>
+            <div id="detailContent" class="detail-content"></div>
+        </section>
+
+        <!-- LECTEUR -->
+        <section id="playerSection" class="player-section hidden" hidden>
+            <div class="player-heading">
+                <div>
+                    <span class="section-eyebrow">RAYKO PLAYER</span>
+                    <h2 id="playerTitle">Lecture en cours</h2>
+                </div>
+                <button type="button" id="closePlayerButton" class="close-player-button">
+                    <span>✕</span> Fermer
+                </button>
+                <button type="button" id="nextEpisodeTopButton" class="next-episode-top-button" hidden>
+                    ▶ Épisode Suivant
+                </button>
+            </div>
+            <div class="player-wrapper">
+                <video id="raykoPlayer"
+                    class="video-js vjs-big-play-centered vjs-fluid"
+                    controls preload="auto" playsinline>
+                    <p class="vjs-no-js">Active JavaScript pour utiliser le lecteur vidéo.</p>
+                </video>
+                <div id="playerMessage" class="player-message"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-brand">
+            <div class="footer-dragon">🐉</div>
+            <span>RAYKO<span>STREAM</span></span>
+        </div>
+        <p>Une expérience de streaming pensée pour toi.</p>
+        <div class="footer-bottom">
+            <span>© 2026 Rayko Stream</span>
+            <span class="footer-credit">DESIGNED BY RAYKO</span>
+        </div>
+    </footer>
+
+    <script src="https://vjs.zencdn.net/8.23.4/video.min.js"></script>
+    <script src="/script.js"></script>
+
+    <style>
+        .hidden, [hidden] { display: none !important; }
+        .detail-section:not(.hidden), .player-section:not(.hidden) { display: block; }
+
+        /* Toggle flou miniatures */
+        .blur-toggle {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 12px; border: 1px solid var(--border, rgba(192,132,252,.14));
+            border-radius: 20px; background: rgba(168,85,247,.05);
+            color: var(--text-soft, #c4bbd0); font-size: 11px; font-weight: 600;
+            cursor: pointer; transition: all .2s ease; font-family: inherit;
+        }
+        .blur-toggle:hover { background: rgba(168,85,247,.12); color: #fff; }
+        .blur-toggle[aria-pressed="true"] {
+            background: rgba(168,85,247,.18); color: #fff;
+            border-color: rgba(168,85,247,.45);
+        }
+        .blur-toggle-icon { font-size: 13px; }
+        @media (max-width: 720px) {
+            .blur-toggle-label { display: none; }
+        }
+
+        /* Miniatures d'épisodes floutées */
+        body.episode-thumbs-blurred .episode-thumbnail img { filter: blur(8px) brightness(0.75); }
+        body.episode-thumbs-blurred .episode-thumbnail:hover img { filter: none; }
+
+        /* Bouton épisode suivant en haut du lecteur */
+        .next-episode-top-button {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 16px; border: 1px solid var(--border-strong);
+            border-radius: 6px; background: var(--surface-light); color: var(--text);
+            font-size: 13px; font-weight: 800; cursor: pointer; margin-left: 10px;
+            transition: all .2s ease;
+        }
+        .next-episode-top-button:hover {
+            border-color: var(--purple); background: var(--surface-hover); color: white;
+        }
+        .next-episode-top-button[hidden] { display: none !important; }
+
+        /* Bouton épisode suivant dans la control bar Video.js (visible plein écran) */
+        .vjs-next-episode-control {
+            color: white;
+            border: 1px solid rgba(255,255,255,.3);
+            border-radius: 4px;
+            background: linear-gradient(135deg, #a855f7, #7e22ce);
+            margin-left: 10px;
+        }
+        .vjs-next-episode-control:hover {
+            background: linear-gradient(135deg, #c084fc, #a855f7);
+        }
+        .vjs-next-episode-control .vjs-control-text {
+            font-weight: 800;
+            font-size: 12px;
+        }
+
+        /* Pagination explorateur TV */
+        .explorer-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 24px 0;
+            flex-wrap: wrap;
+        }
+        .explorer-pagination[hidden] { display: none !important; }
+        .filter-btn.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            border-color: rgba(168, 85, 247, 0.3);
+            color: var(--muted);
+        }
+        .filter-btn.disabled:hover {
+            background: transparent;
+            color: var(--muted);
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.exe
+data/activity.log
+data/sessions.json
+data/resume.json
+keepalive/
+namecheap.json
+render.yaml
