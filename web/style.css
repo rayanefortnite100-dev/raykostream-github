@@ -697,3 +697,63 @@ h2 { letter-spacing: -.02em; }
 .resume-card:hover .img-container img { transform: none; }
 .resume-card .resume-menu-btn { opacity: 0; transition: opacity .2s ease, background .2s ease; }
 .resume-card:hover .resume-menu-btn { opacity: 1; }
+
+/* =========================================================
+   MODE PERFORMANCE (potato PC) — coupe les effets GPU lourds
+   ========================================================= */
+* { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+body {
+    background:
+        radial-gradient(900px 500px at 12% -10%, rgba(168,85,247,.14), transparent 60%),
+        var(--bg) !important;
+}
+
+.background-glow { filter: none !important; opacity: .28 !important; animation: none !important; }
+.background-grid { mask-image: none !important; -webkit-mask-image: none !important; opacity: .6; }
+
+.header { background: rgba(7,6,12,.96) !important; box-shadow: none !important; }
+.modal-overlay { background: rgba(4,3,8,.92) !important; }
+.modal, .auth-modal, .detail-section, .player-section, .explorer-sidebar,
+.search-input-wrapper, .media-type, .resume-badge, .episode-number-badge,
+.live-title, .live-controls, .live-bigplay, .live-loading, .live-server {
+    background-color: var(--surface-2, #14111f) !important;
+}
+
+.media-card, .anime-card, .live-card, .resume-card, .episode-card {
+    animation: none !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,.35) !important;
+    transition: border-color .15s ease !important;
+}
+.media-card:hover, .anime-card:hover, .live-card:hover, .resume-card:hover {
+    transform: none !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,.4) !important;
+}
+.media-card:hover .media-poster img, .live-card:hover .live-logo-container img,
+.media-poster img, .live-logo-container img, .live-logo img {
+    transform: none !important;
+    transition: none !important;
+}
+
+.hero h1 span { animation: none !important; background-size: auto !important; }
+.hero-label-dot, .brand-icon svg, .live-bigplay, .live-spinner { animation: none !important; }
+.loading-spinner { animation-duration: 1.4s !important; }
+
+#searchButton, .download-button, #moviePlayButton, .episode-play-button,
+#nextEpisodeButton, .hero-button, .search-button {
+    box-shadow: 0 3px 10px rgba(168,85,247,.25) !important;
+    transition: filter .15s ease !important;
+}
+#searchButton:hover, .download-button:hover, #moviePlayButton:hover,
+.episode-play-button:hover, #nextEpisodeButton:hover, .hero-button:hover,
+.search-button:hover, .filter-btn:hover, .episode-card:hover {
+    transform: none !important;
+    box-shadow: 0 3px 10px rgba(168,85,247,.3) !important;
+}
+
+.filter-btn.active, .nav-link.active { box-shadow: none !important; }
+.download-progress-fill { box-shadow: none !important; }
+.live-spinner { filter: none !important; }
+
+html { scroll-behavior: auto; }
+::selection { background: rgba(168,85,247,.35); }
