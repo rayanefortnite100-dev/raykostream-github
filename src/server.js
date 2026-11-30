@@ -326,9 +326,15 @@ const server = http.createServer(async (req, res) => {
       const upstream = await fetch(target, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+          Accept: "*/*",
+          "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
           Referer: "https://northlive.lol/",
           Origin: "https://northlive.lol",
           Cookie: session.cookie,
+          "sec-ch-ua": '"Chromium";v="120", "Not:A-Brand";v="99"',
+          "sec-fetch-dest": "empty",
+          "sec-fetch-mode": "cors",
+          "sec-fetch-site": "cross-site",
           ...(session.streamAuth ? { "X-Nl-Stream-Auth": session.streamAuth } : {})
         }
       });
