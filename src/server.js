@@ -325,10 +325,11 @@ const server = http.createServer(async (req, res) => {
       if (!session || !target) { res.writeHead(404); return res.end("Not Found"); }
       const upstream = await fetch(target, {
         headers: {
-          "User-Agent": "Mozilla/5.0",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
           Referer: "https://northlive.lol/",
           Origin: "https://northlive.lol",
-          Cookie: session.cookie
+          Cookie: session.cookie,
+          ...(session.streamAuth ? { "X-Nl-Stream-Auth": session.streamAuth } : {})
         }
       });
       const ct = upstream.headers.get("content-type") || "";
@@ -371,20 +372,35 @@ const server = http.createServer(async (req, res) => {
         "User-Agent": "Mozilla/5.0"
       };
 
-      // 1. Ouvrir le player embed (établit la session/cookie)
+      // 1. Ouvrir le player embed (établit la session/cookie + PLAY_TOKEN)
       const playerRes = await fetch(
         `https://northlive.lol/api/v1/index.php?route=tv/${encodeURIComponent(slug)}/player&api_key=${encodeURIComponent(NORTHLIVE_KEY)}`,
         { headers: baseHeaders }
       );
-      await playerRes.text();
+      const playerHtml = await playerRes.text();
       const setCookie = playerRes.headers.getSetCookie?.() || [playerRes.headers.get("set-cookie")].filter(Boolean);
       const cookie = setCookie.map(c => String(c).split(";")[0]).join("; ");
+      const playToken = (playerHtml.match(/PLAY_TOKEN\s*=\s*"([^"]+)"/) || [])[1] || "";
 
-      // 2. Demander l'URL du flux
+      const jsonHeaders = { ...baseHeaders, "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) };
+
+      // 2. stream_auth (nouveau flux northlive)
+      let streamAuth = "";
+      if (playToken) {
+        try {
+          const saRes = await fetch("https://northlive.lol/api/v1/index.php?route=stream_auth", {
+            method: "POST", headers: jsonHeaders, body: JSON.stringify({ play_token: playToken })
+          });
+          const saData = await saRes.json();
+          if (saData && saData.success) streamAuth = saData.stream_auth || "";
+        } catch (_) {}
+      }
+
+      // 3. Demander l'URL du flux
       const r = await fetch("https://northlive.lol/api/v1/index.php?route=play_url", {
         method: "POST",
-        headers: { ...baseHeaders, "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
-        body: JSON.stringify({ slug, api_key: NORTHLIVE_KEY })
+        headers: jsonHeaders,
+        body: JSON.stringify(playToken ? { slug, play_token: playToken } : { slug, api_key: NORTHLIVE_KEY })
       });
       const data = await r.json();
       if (!data || !data.success || !data.url) {
@@ -393,7 +409,7 @@ const server = http.createServer(async (req, res) => {
       const id = crypto.randomUUID();
       let streamUrl = data.url;
       if (!/[?&]pt=/.test(streamUrl)) streamUrl += (streamUrl.includes("?") ? "&" : "?") + "pt=" + encodeURIComponent(NORTHLIVE_PT);
-      liveSessions.set(id, { cookie, stream: streamUrl, auth: "" });
+      liveSessions.set(id, { cookie, stream: streamUrl, auth: streamAuth, streamAuth });
       if (liveSessions.size > 200) liveSessions.delete(liveSessions.keys().next().value);
       return send(res, 200, { url: liveProxyUrl(id, streamUrl), direct: false, server });
     } catch (error) {
