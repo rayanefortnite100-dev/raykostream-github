@@ -36,6 +36,21 @@
         "title": "Naruto",
         "duration": 1400
       }
+    ],
+    "admin": [
+      {
+        "mediaId": 3862,
+        "slug": "naruto",
+        "title": "Naruto",
+        "poster": "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/mLoI2Zto2JYUvSB8PpqvZIV7vWj.jpg",
+        "season": 4,
+        "episode": 205,
+        "currentTime": 697.966532,
+        "duration": 1360.4,
+        "percent": 51.30597853572478,
+        "key": "tv:3862",
+        "updatedAt": 1796125913581
+      }
     ]
   }
 }
