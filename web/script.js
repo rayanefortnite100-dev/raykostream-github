@@ -682,6 +682,35 @@ async function loadExplorer(filterKey = "trending", page = 1) {
     }
 }
 
+async function loadTop10() {
+    const grid = document.getElementById("top10Grid");
+    if (!grid) return;
+    try {
+        const res = await fetch(`${CONFIG.API_BASE}/catalog/top-10-for-home`);
+        const json = await res.json();
+        const items = json?.data?.items || [];
+        if (!items.length) { grid.closest("#top10Section")?.remove(); return; }
+        items.forEach((item, i) => {
+            const title = item.title || item.name || "Sans titre";
+            const poster = item.large_poster_path || item.small_poster_path || "";
+            const card = document.createElement("article");
+            card.className = "top10-card";
+            card.tabIndex = 0;
+            card.innerHTML = `
+                <span class="top10-rank">${i + 1}</span>
+                <div class="top10-poster">${poster ? `<img src="${poster}" alt="${title}" loading="lazy" decoding="async">` : `<div class="poster-placeholder">R</div>`}</div>
+                <div class="top10-info"><h3>${title}</h3></div>`;
+            card.addEventListener("click", () => {
+                if (DOM.searchInput) DOM.searchInput.value = title;
+                searchMedia(title);
+            });
+            grid.appendChild(card);
+        });
+    } catch (_) {
+        grid.closest("#top10Section")?.remove();
+    }
+}
+
 function renderExplorerGrid(items) {
     if (!DOM.mediaGrid) return;
 
@@ -2692,6 +2721,7 @@ async function initializeRaykoStream() {
 
     // 2. Reprendre la lecture (seulement sur home)
     if (page === "home") {
+        loadTop10();
         renderResumeGrid();
         document.getElementById("resumeClearAll")?.addEventListener("click", () => {
             if (confirm("Effacer tout l'historique de lecture ?")) clearAllResume();

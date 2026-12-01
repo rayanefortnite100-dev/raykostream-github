@@ -757,3 +757,15 @@ body {
 
 html { scroll-behavior: auto; }
 ::selection { background: rgba(168,85,247,.35); }
+
+/* TOP 10 */
+.top10-section { width: min(1400px, calc(100% - 48px)); margin: 0 auto 60px; scroll-margin-top: 90px; }
+.top10-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+.top10-card { position: relative; cursor: pointer; border-radius: var(--radius); overflow: hidden; background: var(--surface); border: 1px solid rgba(255,255,255,.07); transition: border-color .15s ease; }
+.top10-card:hover { border-color: var(--border-strong); }
+.top10-card .top10-rank { position: absolute; top: 6px; left: 6px; z-index: 2; min-width: 30px; height: 30px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: linear-gradient(135deg, var(--purple), var(--purple-dark)); color: #fff; font-size: 16px; font-weight: 900; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.top10-card .top10-poster { aspect-ratio: 2/3; overflow: hidden; background: #171321; }
+.top10-card .top10-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.top10-card .top10-info { padding: 10px 11px 12px; }
+.top10-card .top10-info h3 { overflow: hidden; margin: 0; font-size: 13px; font-weight: 700; color: #fff; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { .top10-section { width: calc(100% - 28px); } .top10-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
