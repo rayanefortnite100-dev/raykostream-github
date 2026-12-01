@@ -4,6 +4,15 @@
 
 "use strict";
 
+// F11 plein ecran (navigateur; l'app RaykoStream gere deja F11 nativement)
+document.addEventListener("keydown", function (e) {
+    if (e.key === "F11" && !window.pywebview) {
+        e.preventDefault();
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+    }
+}, true);
+
 const CONFIG = {
     API_BASE: "https://api.purstream.vc/api/v1",
     IMAGE_BASE: "https://image.tmdb.org/t/p/w500",
