@@ -716,6 +716,17 @@ async function loadTop10() {
             });
             grid.appendChild(card);
         });
+        const prev = document.getElementById("top10Prev");
+        const next = document.getElementById("top10Next");
+        const amount = () => Math.max(160, grid.querySelector(".top10-card")?.offsetWidth || 160) * 2;
+        const updateArrows = () => {
+            if (prev) prev.disabled = grid.scrollLeft <= 4;
+            if (next) next.disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+        };
+        prev?.addEventListener("click", () => grid.scrollBy({ left: -amount(), behavior: "smooth" }));
+        next?.addEventListener("click", () => grid.scrollBy({ left: amount(), behavior: "smooth" }));
+        grid.addEventListener("scroll", updateArrows);
+        updateArrows();
     } catch (_) {
         grid.closest("#top10Section")?.remove();
     }
