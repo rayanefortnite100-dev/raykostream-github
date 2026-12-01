@@ -40,8 +40,55 @@ function liveProxyUrl(id, u) {
 const ACTIVITY_MAX = 500;
 const activity = [];
 
-function getResumeStore() { return readJSON(RESUME_FILE, {}); }
-function writeResumeStore(store) { writeJSON(RESUME_FILE, store); }
+const GH_TOKEN = process.env.GITHUB_TOKEN || "";
+const GH_REPO = process.env.GITHUB_REPO || "rayanefortnite100-dev/raykostream-github";
+const GH_BRANCH = process.env.GITHUB_BRANCH || "main";
+const GH_FILE = process.env.GITHUB_FILE || "data/store.json";
+const GH_API = `https://api.github.com/repos/${GH_REPO}/contents/${GH_FILE}`;
+
+const store = { users: [], sessions: {}, resume: {} };
+let ghSha = null;
+let syncTimer = null;
+let syncing = false;
+
+async function ghLoad() {
+  if (!GH_TOKEN) return;
+  try {
+    const res = await fetch(`${GH_API}?ref=${GH_BRANCH}`, {
+      headers: { Authorization: `Bearer ${GH_TOKEN}`, "User-Agent": "raykostream", Accept: "application/vnd.github+json" }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      ghSha = data.sha;
+      const content = JSON.parse(Buffer.from(data.content, "base64").toString("utf8"));
+      if (content && typeof content === "object") Object.assign(store, content);
+    }
+  } catch (_) {}
+}
+
+async function ghPush() {
+  if (!GH_TOKEN || syncing) return;
+  syncing = true;
+  try {
+    const body = { message: "sync store", branch: GH_BRANCH, content: Buffer.from(JSON.stringify(store, null, 2)).toString("base64") };
+    if (ghSha) body.sha = ghSha;
+    const res = await fetch(GH_API, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${GH_TOKEN}`, "User-Agent": "raykostream", Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (res.ok) { const d = await res.json(); ghSha = d.content?.sha || ghSha; }
+  } catch (_) {}
+  syncing = false;
+}
+
+function scheduleSync() {
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(ghPush, 1500);
+}
+
+function getResumeStore() { return store.resume || {}; }
+function writeResumeStore(s) { store.resume = s; writeJSON(RESUME_FILE, s); scheduleSync(); }
 
 function activityLabel(ip, user) {
   if (user && user.username) return `${user.username} (${user.role || "member"})`;
@@ -58,21 +105,10 @@ function logActivity(ip, user, type, detail) {
 function ensureDataDir() { try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {} }
 function readJSON(file, fallback) { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) { return fallback; } }
 function writeJSON(file, data) { try { fs.writeFileSync(file, JSON.stringify(data, null, 2)); } catch (_) {} }
-let userCache = null;
-function getUsers() {
-  if (userCache) return userCache;
-  const disk = readJSON(USERS_FILE, []);
-  userCache = Array.isArray(disk) ? disk : [];
-  return userCache;
-}
-function writeUsers(u) { userCache = u; writeJSON(USERS_FILE, u); }
-let sessionCache = null;
-function getSessions() {
-  if (sessionCache) return sessionCache;
-  sessionCache = readJSON(SESSIONS_FILE, {});
-  return sessionCache;
-}
-function writeSessions(s) { sessionCache = s; writeJSON(SESSIONS_FILE, s); }
+function getUsers() { return Array.isArray(store.users) ? store.users : (store.users = []); }
+function writeUsers(u) { store.users = u; writeJSON(USERS_FILE, u); scheduleSync(); }
+function getSessions() { return store.sessions || (store.sessions = {}); }
+function writeSessions(s) { store.sessions = s; writeJSON(SESSIONS_FILE, s); scheduleSync(); }
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
   return { salt, hash: crypto.scryptSync(password, salt, 64).toString("hex") };
 }
@@ -538,8 +574,11 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Rayko Stream : http://localhost:${PORT}`);
-  console.log(`Hôtes vidéo autorisés : ${ALLOWED_HOSTS.join(", ")}`);
-  console.log("FFmpeg doit être installé et accessible dans le PATH.");
+ghLoad().then(() => {
+  server.listen(PORT, () => {
+    console.log(`Rayko Stream : http://localhost:${PORT}`);
+    console.log(`Hôtes vidéo autorisés : ${ALLOWED_HOSTS.join(", ")}`);
+    console.log("FFmpeg doit être installé et accessible dans le PATH.");
+    if (GH_TOKEN) console.log(`Stockage persistant GitHub: ${GH_REPO} (${GH_FILE})`);
+  });
 });
