@@ -314,6 +314,7 @@ function getResumeEntries() {
 }
 
 let resumePushTimer = null;
+let lastResumePush = 0;
 
 function saveResumeEntries(e) {
     try {
@@ -324,8 +325,17 @@ function saveResumeEntries(e) {
 
 function scheduleResumePush() {
     if (!STATE.auth || !STATE.auth.authenticated) return;
+    const now = Date.now();
+    if (now - lastResumePush >= 3000) {
+        lastResumePush = now;
+        pushResumeToServer();
+        return;
+    }
     if (resumePushTimer) clearTimeout(resumePushTimer);
-    resumePushTimer = setTimeout(pushResumeToServer, 1200);
+    resumePushTimer = setTimeout(() => {
+        lastResumePush = Date.now();
+        pushResumeToServer();
+    }, 3000 - (now - lastResumePush));
 }
 
 async function pushResumeToServer() {
@@ -2723,6 +2733,9 @@ async function initializeRaykoStream() {
     if (page === "home") {
         loadTop10();
         renderResumeGrid();
+        setInterval(() => {
+            if (STATE.auth && STATE.auth.authenticated && !STATE.player?.playing?.()) loadResumeFromServer();
+        }, 20000);
         document.getElementById("resumeClearAll")?.addEventListener("click", () => {
             if (confirm("Effacer tout l'historique de lecture ?")) clearAllResume();
         });
