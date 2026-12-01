@@ -10,7 +10,24 @@
   ],
   "sessions": {
     "aaefb0d0c5296ff2188828dd878ede405771d7e078ee9ae8": "testpersist2",
-    "754cd7d19022b04ad8c797ef1bf90ba6249704e8c1850141": "testpersist2"
+    "754cd7d19022b04ad8c797ef1bf90ba6249704e8c1850141": "testpersist2",
+    "fdf75ed648d8c776b7495fbef1466b773d2603ca4ec1a6cf": "testpersist2"
   },
-  "resume": {}
+  "resume": {
+    "testpersist2": [
+      {
+        "currentTime": 123,
+        "poster": "x",
+        "percent": 9,
+        "type": "tv",
+        "key": "tv:3634",
+        "season": 1,
+        "episode": 3,
+        "updatedAt": 1796148087774,
+        "mediaId": 3634,
+        "title": "Naruto",
+        "duration": 1400
+      }
+    ]
+  }
 }
