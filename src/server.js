@@ -324,8 +324,9 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "GET" && pathname === "/api/auth/me") {
         const user = currentUser(req);
         const admin = isAdmin(req, user);
-        if (!user) return send(res, 200, { authenticated: false, username: null, role: admin ? "admin" : "member" });
-        return send(res, 200, { authenticated: true, username: user.username, role: admin ? "admin" : user.role });
+        const ip = getClientIp(req);
+        if (!user) return send(res, 200, { authenticated: false, username: null, role: admin ? "admin" : "member", ip });
+        return send(res, 200, { authenticated: true, username: user.username, role: admin ? "admin" : user.role, ip, adminIps: ADMIN_IPS });
       }
       if (req.method === "GET" && pathname === "/api/admin/users") {
         if (!isAdmin(req, currentUser(req))) return send(res, 403, { error: "Accès refusé." });

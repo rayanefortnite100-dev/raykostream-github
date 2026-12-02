@@ -417,6 +417,7 @@ function upsertResumeEntry(entry) {
     entries.unshift({
         ...entry,
         key,
+        status: (entry.percent >= 100 ? "done" : "active"),
         updatedAt: Date.now()
     });
 
@@ -457,6 +458,9 @@ function renderResumeGrid() {
         const seasonLabel = entry.season && entry.episode ? `S${entry.season} · ` : "";
 
         const key = escapeHTML(entry.key);
+        const statusBadge = entry.status === "done" || entry.percent >= 100
+            ? `<span class="resume-status status-done">Terminé</span>`
+            : `<span class="resume-status status-active">En cours</span>`;
         return `
             <div class="anime-card resume-card" data-key="${key}" role="button" tabindex="0">
                 <div class="img-container">
@@ -465,6 +469,7 @@ function renderResumeGrid() {
                         <div class="progress-bar-fill" style="width:${pct}%"></div>
                     </div>
                     <div class="resume-badge">${pct}%</div>
+                    ${statusBadge}
                     <button type="button" class="resume-menu-btn" data-key="${key}" title="Options">⋮</button>
                     <div class="resume-menu" data-key="${key}">
                         <button type="button" class="resume-menu-delete" data-key="${key}">Supprimer</button>

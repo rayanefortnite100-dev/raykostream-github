@@ -697,6 +697,9 @@ h2 { letter-spacing: -.02em; }
 .resume-card:hover .img-container img { transform: none; }
 .resume-card .resume-menu-btn { opacity: 0; transition: opacity .2s ease, background .2s ease; }
 .resume-card:hover .resume-menu-btn { opacity: 1; }
+.resume-status { position: absolute; top: 6px; right: 6px; z-index: 2; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+.resume-status.status-active { background: rgba(74, 222, 128, 0.18); color: var(--success); border: 1px solid rgba(74, 222, 128, 0.35); }
+.resume-status.status-done { background: rgba(168, 85, 247, 0.18); color: var(--purple-light); border: 1px solid rgba(168, 85, 247, 0.35); }
 
 /* =========================================================
    MODE PERFORMANCE (potato PC) — coupe les effets GPU lourds
