@@ -2775,6 +2775,32 @@ async function initializeRaykoStream() {
         document.getElementById("resumeClearAll")?.addEventListener("click", () => {
             if (confirm("Effacer tout l'historique de lecture ?")) clearAllResume();
         });
+        document.getElementById("resumeReload")?.addEventListener("click", () => {
+            if (STATE.player && STATE.currentSheet) {
+                const current = Number(STATE.player.currentTime()) || 0;
+                const duration = Number(STATE.player.duration()) || 0;
+                const sheet = STATE.currentSheet;
+                const mediaId = getMediaId(sheet);
+                if (mediaId && duration && current >= 2) {
+                    const isEpisode = getMediaType(sheet) === "tv" && STATE.currentSeason && STATE.currentEpisode;
+                    const poster = isEpisode
+                        ? (STATE.currentEpisodes.find(e => Number(e.episode) === Number(STATE.currentEpisode))?._stillUrl || getMediaPoster(sheet))
+                        : getMediaPoster(sheet);
+                    upsertResumeEntry({
+                        mediaId,
+                        slug: slugify(getMediaTitle(sheet)),
+                        title: getMediaTitle(sheet),
+                        poster,
+                        season: isEpisode ? STATE.currentSeason : null,
+                        episode: isEpisode ? STATE.currentEpisode : null,
+                        currentTime: current,
+                        duration,
+                        percent: (current / duration) * 100
+                    }, true);
+                }
+            }
+            renderResumeGrid();
+        });
         document.addEventListener("click", () => {
             document.querySelectorAll(".resume-menu.open").forEach(m => m.classList.remove("open"));
         });
