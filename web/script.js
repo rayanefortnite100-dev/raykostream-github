@@ -428,13 +428,16 @@ function upsertResumeEntry(entry, setActive = false) {
 }
 
 function removeResumeEntry(key) {
-    saveResumeEntries(getResumeEntries().filter(e => e.key !== key));
+    const entries = getResumeEntries().filter(e => e.key !== key);
+    saveResumeEntries(entries);
     renderResumeGrid();
+    pushResumeToServer();
 }
 
 function clearAllResume() {
     saveResumeEntries([]);
     renderResumeGrid();
+    pushResumeToServer();
 }
 
 function renderResumeGrid() {
