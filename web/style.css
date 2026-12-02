@@ -81,6 +81,7 @@ kbd { position: absolute; right: 12px; padding: 3px 7px; border: 1px solid var(-
 .resume-section .catalog-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
 .resume-clear { border: 0; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: color var(--transition), background var(--transition); }
 .resume-clear:hover { color: var(--danger); background: rgba(251, 113, 133, 0.08); }
+.resume-actions { display: inline-flex; gap: 8px; align-items: center; }
 .scroll-row { display: flex; gap: 14px; overflow-x: auto; padding: 4px 0 12px; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #4c1d95 transparent; }
 .scroll-row::-webkit-scrollbar { height: 6px; }
 .scroll-row::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 3px; }
