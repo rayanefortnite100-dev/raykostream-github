@@ -318,11 +318,15 @@ function getResumeEntries() {
 let resumePushTimer = null;
 let lastResumePush = 0;
 
-function saveResumeEntries(e) {
+function saveResumeEntries(e, immediate = false) {
     try {
         localStorage.setItem(RESUME_KEY, JSON.stringify(e.slice(0, RESUME_MAX)));
     } catch {}
-    scheduleResumePush();
+    if (immediate) {
+        pushResumeToServer(true);
+    } else {
+        scheduleResumePush();
+    }
 }
 
 function scheduleResumePush() {
@@ -340,13 +344,13 @@ function scheduleResumePush() {
     }, 3000 - (now - lastResumePush));
 }
 
-async function pushResumeToServer() {
+async function pushResumeToServer(immediate = false) {
     if (!STATE.auth || !STATE.auth.authenticated) return;
     try {
         await fetch("/api/resume", {
             method: "POST",
             headers: { "Content-Type": "application/json", ...authHeaders() },
-            body: JSON.stringify({ entries: getResumeEntries() })
+            body: JSON.stringify({ entries: getResumeEntries(), immediate })
         });
     } catch (_) {}
 }
@@ -429,15 +433,13 @@ function upsertResumeEntry(entry, setActive = false) {
 
 function removeResumeEntry(key) {
     const entries = getResumeEntries().filter(e => e.key !== key);
-    saveResumeEntries(entries);
+    saveResumeEntries(entries, true);
     renderResumeGrid();
-    pushResumeToServer();
 }
 
 function clearAllResume() {
-    saveResumeEntries([]);
+    saveResumeEntries([], true);
     renderResumeGrid();
-    pushResumeToServer();
 }
 
 function renderResumeGrid() {

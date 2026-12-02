@@ -87,8 +87,13 @@ function scheduleSync() {
   syncTimer = setTimeout(ghPush, 1500);
 }
 
+function syncNow() {
+  if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+  ghPush();
+}
+
 function getResumeStore() { return store.resume || {}; }
-function writeResumeStore(s) { store.resume = s; writeJSON(RESUME_FILE, s); scheduleSync(); }
+function writeResumeStore(s, immediate = false) { store.resume = s; writeJSON(RESUME_FILE, s); if (immediate) syncNow(); else scheduleSync(); }
 
 function activityLabel(ip, user) {
   if (user && user.username) return `${user.username} (${user.role || "member"})`;
@@ -473,9 +478,10 @@ const server = http.createServer(async (req, res) => {
       try {
         const body = await readBody(req);
         const entries = Array.isArray(body.entries) ? body.entries.slice(0, 100) : [];
+        const immediate = body.immediate === true;
         const store = getResumeStore();
         store[user.username] = entries;
-        writeResumeStore(store);
+        writeResumeStore(store, immediate);
         return send(res, 200, { ok: true });
       } catch (error) {
         return send(res, 400, { error: error.message });
