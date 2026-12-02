@@ -26,20 +26,6 @@
   "resume": {
     "admin": [
       {
-        "mediaId": 8459,
-        "slug": "requiem-pour-un-massacre",
-        "title": "Requiem pour un massacre",
-        "poster": "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/aT7fV0q7mbsN0HCrcC41NeYQoCU.jpg",
-        "season": null,
-        "episode": null,
-        "currentTime": 2946.612395,
-        "duration": 8569.083326999993,
-        "percent": 34.38655317676318,
-        "key": "movie:8459",
-        "status": "active",
-        "updatedAt": 1796241062810
-      },
-      {
         "mediaId": 3862,
         "slug": "naruto",
         "title": "Naruto",
