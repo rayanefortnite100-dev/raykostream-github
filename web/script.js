@@ -304,6 +304,7 @@ function initializeBlurToggle() {
 const RESUME_KEY = "rayko-stream:resume";
 const RESUME_MAX = 20;
 let resumeTickInterval = null;
+let resumePauseTimer = null;
 
 function getResumeEntries() {
     try {
@@ -460,7 +461,7 @@ function renderResumeGrid() {
 
         const key = escapeHTML(entry.key);
         const isActive = entry.key === STATE.activeResumeKey;
-        const statusBadge = (isActive || entry.status === "active") && entry.percent < 100
+        const statusBadge = isActive && entry.percent < 100
             ? `<span class="resume-status status-active">En cours</span>`
             : entry.status === "done" || entry.percent >= 100
             ? `<span class="resume-status status-done">Terminé</span>`
@@ -518,6 +519,7 @@ function startResumeTick() {
         const player = STATE.player;
 
         if (!player || !STATE.currentSheet) return;
+        if (player.paused()) return;
 
         const current = Number(player.currentTime()) || 0;
         const duration = Number(player.duration()) || 0;
@@ -557,6 +559,7 @@ function stopResumeTick() {
         clearInterval(resumeTickInterval);
         resumeTickInterval = null;
     }
+    if (resumePauseTimer) { clearTimeout(resumePauseTimer); resumePauseTimer = null; }
     const key = STATE.activeResumeKey;
     STATE.activeResumeKey = null;
     if (key) {
@@ -2174,6 +2177,19 @@ function initializePlayer() {
         fluid: true, responsive: true,
         playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2],
         controlBar: { pictureInPictureToggle: true, fullscreenToggle: true }
+    });
+
+    STATE.player.on("pause", () => {
+        if (resumePauseTimer) clearTimeout(resumePauseTimer);
+        resumePauseTimer = setTimeout(() => {
+            STATE.activeResumeKey = null;
+            const entries = getResumeEntries();
+            const ent = entries.find(e => e.status === "active");
+            if (ent) { ent.status = null; saveResumeEntries(entries); renderResumeGrid(); }
+        }, 30000);
+    });
+    STATE.player.on("play", () => {
+        if (resumePauseTimer) { clearTimeout(resumePauseTimer); resumePauseTimer = null; }
     });
 
     const controlBar = STATE.player.controlBar.el();
