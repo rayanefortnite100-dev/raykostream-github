@@ -2749,9 +2749,11 @@ async function initializeRaykoStream() {
     if (page === "home") {
         loadTop10();
         renderResumeGrid();
+        // Rafraîchir l'affichage du temps toutes les secondes
+        setInterval(renderResumeGrid, 1000);
         setInterval(() => {
             if (STATE.auth && STATE.auth.authenticated && !STATE.player?.playing?.()) loadResumeFromServer();
-        }, 20000);
+        }, 5000);
         document.getElementById("resumeClearAll")?.addEventListener("click", () => {
             if (confirm("Effacer tout l'historique de lecture ?")) clearAllResume();
         });
