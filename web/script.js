@@ -2805,6 +2805,11 @@ async function initializeRaykoStream() {
             if (confirm("Effacer tout l'historique de lecture ?")) clearAllResume();
         });
         document.getElementById("resumeReload")?.addEventListener("click", () => {
+            const btn = document.getElementById("resumeReload");
+            const original = btn.textContent;
+            btn.textContent = "Rechargé !";
+            setTimeout(() => { btn.textContent = original; }, 1000);
+
             if (STATE.player && STATE.currentSheet) {
                 const current = Number(STATE.player.currentTime()) || 0;
                 const duration = Number(STATE.player.duration()) || 0;
