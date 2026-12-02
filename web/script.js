@@ -542,6 +542,8 @@ function startResumeTick() {
 
         const key = makeResumeKey(mediaId, isEpisode ? "tv" : "movie");
         STATE.activeResumeKey = key;
+        // Ne recréer une entrée supprimée que si elle existe deja (pas de resurrection)
+        if (!getResumeEntries().some(e => e.key === key)) return;
 
         upsertResumeEntry({
             mediaId,
@@ -2808,7 +2810,9 @@ async function initializeRaykoStream() {
                 const duration = Number(STATE.player.duration()) || 0;
                 const sheet = STATE.currentSheet;
                 const mediaId = getMediaId(sheet);
-                if (mediaId && duration && current >= 2) {
+                const key = mediaId ? makeResumeKey(mediaId, (getMediaType(sheet) === "tv" && STATE.currentSeason && STATE.currentEpisode) ? "tv" : "movie") : null;
+                // Ne mettre à jour que si l'entrée existe déjà (ne pas recréer une entrée supprimée)
+                if (key && getResumeEntries().some(e => e.key === key) && duration && current >= 2) {
                     const isEpisode = getMediaType(sheet) === "tv" && STATE.currentSeason && STATE.currentEpisode;
                     const poster = isEpisode
                         ? (STATE.currentEpisodes.find(e => Number(e.episode) === Number(STATE.currentEpisode))?._stillUrl || getMediaPoster(sheet))
