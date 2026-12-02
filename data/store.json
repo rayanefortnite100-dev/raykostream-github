@@ -1,71 +1,81 @@
 {
-  "users": [
-    {
-      "username": "testpersist2",
-      "salt": "355165a010070366d93694b5b3a27666",
-      "hash": "7123729dfcae642d6d5e6d9c75288a0d057778931249bf2417e904466429f680223372edc8ea0c0544d2fa56cf626f58fa7fa1191c6ed7799beef198461e4115",
-      "role": "admin",
-      "createdAt": "2026-12-01T17:56:27.025Z"
-    },
-    {
-      "username": "admin",
-      "salt": "e5d6107a5aa51e798c0342bf0e2d4227",
-      "hash": "615461eb994f6421234e3e5d5e84f811afb006c6891bd859b377612316be57694d28cf08ff426d6005696db873b1fdb5998da2cfe2e63d558f435ff0c4a604c8",
-      "role": "member",
-      "createdAt": "2026-12-01T18:03:37.562Z"
-    }
-  ],
-  "sessions": {
-    "aaefb0d0c5296ff2188828dd878ede405771d7e078ee9ae8": "testpersist2",
-    "754cd7d19022b04ad8c797ef1bf90ba6249704e8c1850141": "testpersist2",
-    "fdf75ed648d8c776b7495fbef1466b773d2603ca4ec1a6cf": "testpersist2",
-    "ccac811174deff90eb7381a99c1b3399044ec0294c1cb66b": "admin",
-    "e0e062d5dce25dfa30fc67ef8170d4996ea0bc5f0ccd1f8e": "admin",
-    "32d019dfe2dc7de6132d87bfe95c5eac52fdd3d415136ec3": "admin"
-  },
-  "resume": {
-    "testpersist2": [
-      {
-        "currentTime": 123,
-        "poster": "x",
-        "percent": 9,
-        "type": "tv",
-        "key": "tv:3634",
-        "season": 1,
-        "episode": 3,
-        "updatedAt": 1796148087774,
-        "mediaId": 3634,
-        "title": "Naruto",
-        "duration": 1400
-      }
-    ],
-    "admin": [
-      {
-        "mediaId": 3862,
-        "slug": "naruto",
-        "title": "Naruto",
-        "poster": "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/mLoI2Zto2JYUvSB8PpqvZIV7vWj.jpg",
-        "season": 4,
-        "episode": 208,
-        "currentTime": 223.462722,
-        "duration": 1361.1500000000003,
-        "percent": 16.41720030856261,
-        "key": "tv:3862",
-        "updatedAt": 1796239634035
-      },
-      {
-        "mediaId": 8459,
-        "slug": "requiem-pour-un-massacre",
-        "title": "Requiem pour un massacre",
-        "poster": "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/aT7fV0q7mbsN0HCrcC41NeYQoCU.jpg",
-        "season": null,
-        "episode": null,
-        "currentTime": 2927.894213,
-        "duration": 8569.083326999993,
-        "percent": 34.16811461938538,
-        "key": "movie:8459",
-        "updatedAt": 1796125164966
-      }
-    ]
-  }
+    "resume":  {
+                   "Sagesse99":  [
+                                     {
+                                         "slug":  "naruto",
+                                         "percent":  16.417200308562609,
+                                         "currentTime":  223.462722,
+                                         "key":  "tv:3862",
+                                         "season":  4,
+                                         "episode":  208,
+                                         "status":  "active",
+                                         "updatedAt":  1796239634035,
+                                         "duration":  1361.1500000000003,
+                                         "mediaId":  3862,
+                                         "title":  "Naruto",
+                                         "poster":  "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/mLoI2Zto2JYUvSB8PpqvZIV7vWj.jpg"
+                                     },
+                                     {
+                                         "slug":  "requiem-pour-un-massacre",
+                                         "percent":  34.168114619385378,
+                                         "currentTime":  2927.894213,
+                                         "key":  "movie:8459",
+                                         "season":  null,
+                                         "episode":  null,
+                                         "status":  "active",
+                                         "updatedAt":  1796125164966,
+                                         "duration":  8569.083326999993,
+                                         "mediaId":  8459,
+                                         "title":  "Requiem pour un massacre",
+                                         "poster":  "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/aT7fV0q7mbsN0HCrcC41NeYQoCU.jpg"
+                                     }
+                                 ],
+                   "testpersist2":  [
+                                        {
+                                            "percent":  9,
+                                            "currentTime":  123,
+                                            "key":  "tv:3634",
+                                            "type":  "tv",
+                                            "season":  1,
+                                            "episode":  3,
+                                            "status":  "active",
+                                            "updatedAt":  1796148087774,
+                                            "duration":  1400,
+                                            "mediaId":  3634,
+                                            "title":  "Naruto",
+                                            "poster":  "x"
+                                        }
+                                    ]
+               },
+    "users":  [
+                  {
+                      "username":  "testpersist2",
+                      "role":  "member",
+                      "createdAt":  "2026-12-01T17:56:27.025Z",
+                      "hash":  "7123729dfcae642d6d9c75288a0d057778931249bf2417e904466429f680223372edc8ea0c0544d2fa56cf626f58fa7fa1191c6ed7799beef198461e4115",
+                      "salt":  "355165a010070366d93694b5b3a27666"
+                  },
+                  {
+                      "username":  "admin",
+                      "role":  "member",
+                      "createdAt":  "2026-12-01T18:03:37.562Z",
+                      "hash":  "615461eb994f6421234e3e5d5e84f811afb006c6891bd859b377612316be57694d28cf08ff426d6005696db873b1fdb5998da2cfe2e63d558f435ff0c4a604c8",
+                      "salt":  "e5d6107a5aa51e798c0342bf0e2d4227"
+                  },
+                  {
+                      "username":  "Sagesse99",
+                      "role":  "admin",
+                      "createdAt":  "2026-12-02T19:30:16.7112248+00:00",
+                      "hash":  "acbcff8f2bc5516651f328912724bf11c64036eaf742599e785703a0d56ae41eb2fea0d3a7c5b7e9ebb221295ab4baff5ee3a7a4d53f5147855e0c5511550f03",
+                      "salt":  "7ba8ed20c149b182b1fbe993cd81c52d"
+                  }
+              ],
+    "sessions":  {
+                     "aaefb0d0c5296ff2188828dd878ede405771d7e078ee9ae8":  "testpersist2",
+                     "754cd7d19022b04ad8c797ef1bf90ba6249704e8c1850141":  "testpersist2",
+                     "ccac811174deff90eb7381a99c1b3399044ec0294c1cb66b":  "Sagesse99",
+                     "e0e062d5dce25dfa30fc67ef8170d4996ea0bc5f0ccd1f8e":  "Sagesse99",
+                     "32d019dfe2dc7de6132d87bfe95c5eac52fdd3d415136ec3":  "Sagesse99",
+                     "fdf75ed648d8c776b7495fbef1466b773d2603ca4ec1a6cf":  "testpersist2"
+                 }
 }
