@@ -1283,7 +1283,7 @@ function setupLiveControls(video) {
     const loader = document.createElement("div");
     loader.id = "liveLoading";
     loader.className = "live-loading";
-    loader.innerHTML = '<div class="live-spinner"></div>';
+    loader.innerHTML = '<div class="live-spinner"></div><div class="live-spinner-text">Chargement…</div>';
     wrap.appendChild(loader);
     const stopLoader = () => loader.remove();
     video.addEventListener("playing", stopLoader, { once: true });

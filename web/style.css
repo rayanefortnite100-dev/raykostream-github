@@ -490,16 +490,18 @@ body::-webkit-scrollbar-thumb:hover { background: var(--purple); }
 
 /* LOADING LIVE */
 .live-loading {
-    position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center;
-    background:rgba(0,0,0,.55); pointer-events:none;
+    position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(8,7,13,.9); pointer-events:none; color:#fff;
 }
+.live-loading .live-spinner-text { margin-top:16px; font-size:14px; font-weight:700; letter-spacing:.5px; color:#a855f7; text-shadow:0 0 10px rgba(168,85,247,.4); }
 .live-spinner {
-    width:54px; height:54px; border-radius:50%;
-    background:conic-gradient(from 0deg, rgba(168,85,247,0) 0 20%, #a855f7 60%, #7e22ce);
-    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-    mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-    animation: liveSpin .85s linear infinite;
-    filter: drop-shadow(0 0 18px rgba(168,85,247,.45));
+    width:60px; height:60px; border-radius:50%;
+    border:4px solid rgba(168,85,247,.18);
+    border-top:4px solid #a855f7;
+    border-right:4px solid #a855f7;
+    animation: liveSpin .75s linear infinite;
+    filter: drop-shadow(0 0 16px rgba(168,85,247,.55));
+    box-shadow: 0 0 24px rgba(168,85,247,.25);
 }
 @keyframes liveSpin { to { transform: rotate(360deg); } }
 
@@ -742,7 +744,7 @@ body {
 }
 
 .hero h1 span { animation: none !important; background-size: auto !important; }
-.hero-label-dot, .brand-icon svg, .live-bigplay, .live-spinner { animation: none !important; }
+.hero-label-dot, .brand-icon svg, .live-bigplay { animation: none !important; }
 .loading-spinner { animation-duration: 1.4s !important; }
 
 #searchButton, .download-button, #moviePlayButton, .episode-play-button,
@@ -759,7 +761,6 @@ body {
 
 .filter-btn.active, .nav-link.active { box-shadow: none !important; }
 .download-progress-fill { box-shadow: none !important; }
-.live-spinner { filter: none !important; }
 
 html { scroll-behavior: auto; }
 ::selection { background: rgba(168,85,247,.35); }
@@ -782,3 +783,12 @@ html { scroll-behavior: auto; }
 .top10-arrow.next { right: -8px; }
 .top10-arrow[disabled] { opacity: .3; cursor: default; }
 @media (max-width: 700px) { .top10-section { width: calc(100% - 28px); } .top10-card { flex: 0 0 130px; } .top10-arrow { width: 38px; height: 38px; font-size: 17px; } }
+
+/* FORCE : le spinner de chargement live tourne toujours (meme en mode performance) */
+.live-spinner {
+    animation: liveSpin .75s linear infinite !important;
+    filter: drop-shadow(0 0 16px rgba(168,85,247,.55)) !important;
+}
+.live-loading {
+    background:rgba(8,7,13,.92) !important;
+}
