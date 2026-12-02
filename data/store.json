@@ -32,11 +32,12 @@
         "poster": "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/mLoI2Zto2JYUvSB8PpqvZIV7vWj.jpg",
         "season": 4,
         "episode": 208,
-        "currentTime": 778.552012,
+        "currentTime": 1053.394504,
         "duration": 1361.1500000000003,
-        "percent": 57.198105425559255,
+        "percent": 77.39003812952282,
         "key": "tv:3862",
-        "updatedAt": 1796240198032
+        "status": "active",
+        "updatedAt": 1796240305362
       },
       {
         "mediaId": 8459,
