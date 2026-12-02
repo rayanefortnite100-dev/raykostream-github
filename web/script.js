@@ -460,7 +460,7 @@ function renderResumeGrid() {
 
         const key = escapeHTML(entry.key);
         const isActive = entry.key === STATE.activeResumeKey;
-        const statusBadge = isActive && entry.percent < 100
+        const statusBadge = (isActive || entry.status === "active") && entry.percent < 100
             ? `<span class="resume-status status-active">En cours</span>`
             : entry.status === "done" || entry.percent >= 100
             ? `<span class="resume-status status-done">Terminé</span>`
@@ -557,7 +557,17 @@ function stopResumeTick() {
         clearInterval(resumeTickInterval);
         resumeTickInterval = null;
     }
+    const key = STATE.activeResumeKey;
     STATE.activeResumeKey = null;
+    if (key) {
+        const entries = getResumeEntries();
+        const ent = entries.find(e => e.key === key);
+        if (ent) {
+            ent.status = null;
+            saveResumeEntries(entries);
+            renderResumeGrid();
+        }
+    }
 }
 
 async function resumeFromEntry(key) {
