@@ -70,6 +70,7 @@ const STATE = {
     currentLiveCategory: "all",
     liveSearchQuery: "",
     livePage: 1,
+    activeResumeKey: null,
     liveTotalPages: 1,
     downloadJob: null,
     downloadCancelled: false,
@@ -409,7 +410,7 @@ function migrateResumeEntries() {
     }
 }
 
-function upsertResumeEntry(entry) {
+function upsertResumeEntry(entry, setActive = false) {
     const type = entry.episode ? "tv" : "movie";
     const key = makeResumeKey(entry.mediaId, type);
     const entries = getResumeEntries().filter(e => e.key !== key);
@@ -417,7 +418,7 @@ function upsertResumeEntry(entry) {
     entries.unshift({
         ...entry,
         key,
-        status: (entry.percent >= 100 ? "done" : "active"),
+        status: (setActive ? "active" : entry.status || null),
         updatedAt: Date.now()
     });
 
@@ -458,9 +459,12 @@ function renderResumeGrid() {
         const seasonLabel = entry.season && entry.episode ? `S${entry.season} · ` : "";
 
         const key = escapeHTML(entry.key);
-        const statusBadge = entry.status === "done" || entry.percent >= 100
+        const isActive = entry.key === STATE.activeResumeKey;
+        const statusBadge = isActive && entry.percent < 100
+            ? `<span class="resume-status status-active">En cours</span>`
+            : entry.status === "done" || entry.percent >= 100
             ? `<span class="resume-status status-done">Terminé</span>`
-            : `<span class="resume-status status-active">En cours</span>`;
+            : "";
         return `
             <div class="anime-card resume-card" data-key="${key}" role="button" tabindex="0">
                 <div class="img-container">
@@ -531,6 +535,9 @@ function startResumeTick() {
             ? (STATE.currentEpisodes.find(e => Number(e.episode) === Number(STATE.currentEpisode))?._stillUrl || getMediaPoster(sheet))
             : getMediaPoster(sheet);
 
+        const key = makeResumeKey(mediaId, isEpisode ? "tv" : "movie");
+        STATE.activeResumeKey = key;
+
         upsertResumeEntry({
             mediaId,
             slug: slugify(getMediaTitle(sheet)),
@@ -541,7 +548,7 @@ function startResumeTick() {
             currentTime: current,
             duration,
             percent: (current / duration) * 100
-        });
+        }, true);
     }, 1000);
 }
 
@@ -550,6 +557,7 @@ function stopResumeTick() {
         clearInterval(resumeTickInterval);
         resumeTickInterval = null;
     }
+    STATE.activeResumeKey = null;
 }
 
 async function resumeFromEntry(key) {
