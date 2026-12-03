@@ -21,7 +21,8 @@
     "ccac811174deff90eb7381a99c1b3399044ec0294c1cb66b": "admin",
     "e0e062d5dce25dfa30fc67ef8170d4996ea0bc5f0ccd1f8e": "admin",
     "32d019dfe2dc7de6132d87bfe95c5eac52fdd3d415136ec3": "admin",
-    "fdf75ed648d8c776b7495fbef1466b773d2603ca4ec1a6cf": "testpersist2"
+    "fdf75ed648d8c776b7495fbef1466b773d2603ca4ec1a6cf": "testpersist2",
+    "430e49d83116ecd548f09cfbebd4fc3fc34ce73e4fbddde4": "admin"
   },
   "resume": {
     "admin": [
@@ -38,6 +39,20 @@
         "key": "tv:3862",
         "status": "active",
         "updatedAt": 1796241471296
+      },
+      {
+        "mediaId": 8459,
+        "slug": "requiem-pour-un-massacre",
+        "title": "Requiem pour un massacre",
+        "poster": "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/aT7fV0q7mbsN0HCrcC41NeYQoCU.jpg",
+        "season": null,
+        "episode": null,
+        "currentTime": 2946.612395,
+        "duration": 8569.083326999993,
+        "percent": 34.38655317676318,
+        "key": "movie:8459",
+        "status": "active",
+        "updatedAt": 1796241062810
       }
     ],
     "testpersist2": [
