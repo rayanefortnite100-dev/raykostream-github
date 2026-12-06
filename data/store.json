@@ -13,6 +13,13 @@
       "createdAt": "2026-12-01T18:03:37.562Z",
       "hash": "acbcff8f2bc5516651f328912724bf11c64036eaf742599e785703a0d56ae41eb2fea0d3a7c5b7e9ebb221295ab4baff5ee3a7a4d53f5147855e0c5511550f03",
       "salt": "7ba8ed20c149b182b1fbe993cd81c52d"
+    },
+    {
+      "username": "lohansama",
+      "salt": "c741b150bc9b535884646082d739761c",
+      "hash": "454b729426dc86067aa681442ea65233c655fdcb99076eb75780b32fd59562d608d3814b4d2d5f7e08959725c281d35d658b9eee6d67616b9efb20e714401c4c",
+      "role": "member",
+      "createdAt": "2026-12-06T15:03:29.085Z"
     }
   ],
   "sessions": {
@@ -24,7 +31,8 @@
     "fdf75ed648d8c776b7495fbef1466b773d2603ca4ec1a6cf": "testpersist2",
     "430e49d83116ecd548f09cfbebd4fc3fc34ce73e4fbddde4": "admin",
     "e8e4207e51be7cccc0c6613066770337eeb5d75aa5ebc9be": "admin",
-    "6b35c251afa2f33c68cce13b3b4c1ad3569e14d42d7eee8d": "admin"
+    "6b35c251afa2f33c68cce13b3b4c1ad3569e14d42d7eee8d": "admin",
+    "1d12540deb10593fb84f61314c5b56b204ffc76e05fdfbb9": "lohansama"
   },
   "resume": {
     "admin": [
