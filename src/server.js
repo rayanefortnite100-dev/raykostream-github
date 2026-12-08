@@ -430,14 +430,27 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "POST" && pathname === "/api/payment/notify") {
         const user = currentUser(req);
         if (!user) return send(res, 401, { error: "Non connecté." });
-        const botUrl = process.env.BOT_NOTIFY_URL;
-        if (botUrl) {
-          try { await fetch(botUrl.replace(/\/$/, "") + "/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: user.username }) }); } catch (_) {}
-        } else {
-          const webhook = process.env.DISCORD_WEBHOOK_URL;
-          if (webhook) {
-            try { await fetch(webhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: `💰 ${user.username} a payé la VIP ! Vérifie PayPal pour confirmer.` }) }); } catch (_) {}
-          }
+        const webhook = process.env.DISCORD_WEBHOOK_URL;
+        if (webhook) {
+          try {
+            await fetch(webhook, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                content: `💰 **${user.username}** a payé la VIP ! Valider ?`,
+                components: [{
+                  type: 1,
+                  components: [
+                    { type: 2, style: 3, label: "Oui", custom_id: `vip_approve:${user.username}` },
+                    { type: 2, style: 4, label: "Non", custom_id: `vip_reject:${user.username}` }
+                  ]
+                }]
+              })
+            });
+          } catch (_) {}
+        }
+        return send(res, 200, { ok: true });
+      }
         }
         return send(res, 200, { ok: true });
       }
