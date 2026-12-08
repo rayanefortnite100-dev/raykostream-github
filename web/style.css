@@ -837,3 +837,5 @@ html { scroll-behavior: auto; }
 
 
 @media(max-width:768px){.player-wrapper{min-height:200px;} .video-js,.video-js video{width:100%!important;height:auto!important;min-height:200px;display:block!important;visibility:visible!important;opacity:1!important;} } 
+
+.player-wrapper video,.video-js video{position:relative;z-index:2;background:#000;} .player-message{position:absolute;inset:0;z-index:1;pointer-events:none;} 
