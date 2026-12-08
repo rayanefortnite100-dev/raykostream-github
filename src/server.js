@@ -427,29 +427,20 @@ const server = http.createServer(async (req, res) => {
         u.paid = true; u.role = "vip"; writeUsers(users);
         return send(res, 200, { ok: true, username });
       }
+const pendingPayments = new Set();
+
       if (req.method === "POST" && pathname === "/api/payment/notify") {
         const user = currentUser(req);
         if (!user) return send(res, 401, { error: "Non connecté." });
-        const webhook = process.env.DISCORD_WEBHOOK_URL;
-        if (webhook) {
-          try {
-            await fetch(webhook, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                content: `💰 **${user.username}** a payé la VIP ! Valider ?`,
-                components: [{
-                  type: 1,
-                  components: [
-                    { type: 2, style: 3, label: "Oui", custom_id: `vip_approve:${user.username}` },
-                    { type: 2, style: 4, label: "Non", custom_id: `vip_reject:${user.username}` }
-                  ]
-                }]
-              })
-            });
-          } catch (_) {}
-        }
+        pendingPayments.add(user.username);
         return send(res, 200, { ok: true });
+      }
+      if (req.method === "GET" && pathname === "/api/payment/pending") {
+        const secret = req.headers["x-bot-secret"] || "";
+        if (!process.env.BOT_SECRET || secret !== process.env.BOT_SECRET) return send(res, 403, { error: "Accès refusé." });
+        const list = Array.from(pendingPayments);
+        pendingPayments.clear();
+        return send(res, 200, { pending: list });
       }
       return send(res, 404, { error: "Route inconnue." });
     } catch (error) {

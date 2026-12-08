@@ -1,13 +1,11 @@
 require("dotenv").config();
 const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
-const http = require("http");
 
 const token = process.env.DISCORD_BOT_TOKEN;
 if (!token) { console.error("DISCORD_BOT_TOKEN manquant"); process.exit(1); }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
 const NOTIFY_CHANNEL = process.env.NOTIFY_CHANNEL_ID || "1333125256445038773";
-const PORT = process.env.PORT || 3000;
 const SITE_URL = (process.env.SITE_URL || "https://raykowebsite.site").replace(/\/$/, "");
 const BOT_SECRET = process.env.BOT_SECRET || "";
 
@@ -17,6 +15,24 @@ client.once("ready", () => {
     activities: [{ name: "Regarde RaykoStream (raykowebsite.site)", type: ActivityType.Streaming, url: "https://www.twitch.tv/raykostream" }],
     status: "online"
   });
+
+  // Polling des paiements en attente toutes les 10s
+  setInterval(async () => {
+    try {
+      const r = await fetch(SITE_URL + "/api/payment/pending", { headers: { "X-Bot-Secret": BOT_SECRET } });
+      const d = await r.json();
+      if (!r.ok || !Array.isArray(d.pending)) return;
+      const channel = await client.channels.fetch(NOTIFY_CHANNEL);
+      if (!channel) return;
+      for (const username of d.pending) {
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId(`vip_approve:${username}`).setLabel("Oui").setStyle(ButtonStyle.Success),
+          new ButtonBuilder().setCustomId(`vip_reject:${username}`).setLabel("Non").setStyle(ButtonStyle.Danger)
+        );
+        await channel.send({ content: `💰 **${username}** a payé la VIP ! Valider ?`, components: [row] });
+      }
+    } catch (_) {}
+  }, 10000);
 });
 
 client.on("interactionCreate", async (interaction) => {
@@ -57,34 +73,5 @@ client.on("interactionCreate", async (interaction) => {
   }
 });
 
-// Serveur HTTP pour recevoir les notifications de paiement depuis le site
-const server = http.createServer(async (req, res) => {
-  if (req.method === "POST" && req.url === "/notify") {
-    let body = "";
-    req.on("data", c => body += c);
-    req.on("end", async () => {
-      try {
-        const data = JSON.parse(body || "{}");
-        const username = data.username || "Inconnu";
-        const channel = await client.channels.fetch(NOTIFY_CHANNEL);
-        if (channel) {
-          const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`vip_approve:${username}`).setLabel("Oui").setStyle(ButtonStyle.Success),
-            new ButtonBuilder().setCustomId(`vip_reject:${username}`).setLabel("Non").setStyle(ButtonStyle.Danger)
-          );
-          await channel.send({ content: `💰 **${username}** a payé la VIP ! Valider ?`, components: [row] });
-        }
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ ok: true }));
-      } catch (e) {
-        res.writeHead(500, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: e.message }));
-      }
-    });
-    return;
-  }
-  res.writeHead(200); res.end("RaykoStream bot OK");
-});
-
-server.listen(PORT, () => console.log(`Bot HTTP server on port ${PORT}`));
+// Serveur HTTP supprimé — le bot utilise le polling
 client.login(token);
