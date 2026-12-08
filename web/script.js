@@ -2298,19 +2298,13 @@ function updateNextEpisodeTopButton() {
 }
 
 function setPlayerSource(url) {
-    const player = initializePlayer();
-    if (!player) return;
-
-    if (!isAuthorizedMediaUrl(url)) {
-        if (DOM.playerMessage) DOM.playerMessage.textContent = "Source non autorisée.";
-        return;
-    }
-
-    const isHLS = /\.m3u8($|\?)/i.test(url);
-
     const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
     if (isMobile) {
+        if (!isAuthorizedMediaUrl(url)) {
+            if (DOM.playerMessage) DOM.playerMessage.textContent = "Source non autorisée.";
+            return;
+        }
         const video = DOM.video;
         if (video) {
             video.src = url;
@@ -2322,6 +2316,16 @@ function setPlayerSource(url) {
         if (DOM.playerMessage) DOM.playerMessage.textContent = "";
         return;
     }
+
+    const player = initializePlayer();
+    if (!player) return;
+
+    if (!isAuthorizedMediaUrl(url)) {
+        if (DOM.playerMessage) DOM.playerMessage.textContent = "Source non autorisée.";
+        return;
+    }
+
+    const isHLS = /\.m3u8($|\?)/i.test(url);
 
     player.src({ src: url, type: isHLS ? "application/x-mpegURL" : "video/mp4" });
 
