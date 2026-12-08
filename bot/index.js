@@ -1,5 +1,6 @@
 require("dotenv").config();
 const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle, REST, Routes } = require("discord.js");
+const http = require("node:http");
 const fs = require("fs");
 const path = require("path");
 
@@ -125,6 +126,17 @@ client.on("interactionCreate", async (interaction) => {
       await interaction.editReply({ content: `⛔ **${username}** : demande rejetée.`, embeds: [], components: [] });
     }
   }
+});
+
+/* Serveur HTTP keep-alive pour Railway : empêche la mise en veille
+   du service par inactivité (pas de heartbeat sur le port PORT). */
+const KEEPALIVE_PORT = Number(process.env.PORT || 3000);
+const keepaliveServer = http.createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
+  res.end("OK");
+});
+keepaliveServer.listen(KEEPALIVE_PORT, "0.0.0.0", () => {
+  console.log(`Keep-alive HTTP sur le port ${KEEPALIVE_PORT}`);
 });
 
 client.login(token);

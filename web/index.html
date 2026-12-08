@@ -10,7 +10,9 @@
     <link rel="icon" type="image/png" href="/logo.png">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.css">
+    <!-- HLS.js pour lire les flux TV en direct -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.11/dist/hls.min.js"></script>
+    
     <link rel="stylesheet" href="/style.css">
 </head>
 
@@ -112,6 +114,7 @@
             </div>
         </section>
 
+        <!-- TOP 10 -->
         <section class="top10-section" id="top10Section">
             <div class="catalog-heading">
                 <div>
@@ -233,7 +236,7 @@
         </div>
     </footer>
 
-    <script src="https://vjs.zencdn.net/8.23.4/video.min.js" defer></script>
+    <!-- Player.js et Script.js -->
     <script src="/script.js" defer></script>
 
     <style>
@@ -274,22 +277,6 @@
             border-color: var(--purple); background: var(--surface-hover); color: white;
         }
         .next-episode-top-button[hidden] { display: none !important; }
-
-        /* Bouton épisode suivant dans la control bar Video.js (visible plein écran) */
-        .vjs-next-episode-control {
-            color: white;
-            border: 1px solid rgba(255,255,255,.3);
-            border-radius: 4px;
-            background: linear-gradient(135deg, #a855f7, #7e22ce);
-            margin-left: 10px;
-        }
-        .vjs-next-episode-control:hover {
-            background: linear-gradient(135deg, #c084fc, #a855f7);
-        }
-        .vjs-next-episode-control .vjs-control-text {
-            font-weight: 800;
-            font-size: 12px;
-        }
 
         /* Pagination explorateur TV */
         .explorer-pagination {
