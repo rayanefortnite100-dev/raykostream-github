@@ -49,11 +49,16 @@ client.once("ready", async () => {
       const channel = await client.channels.fetch(NOTIFY_CHANNEL);
       if (!channel) { console.log("Channel not found:", NOTIFY_CHANNEL); return; }
       for (const username of d.pending) {
+        const embed = new EmbedBuilder()
+          .setTitle("💰 Nouveau paiement VIP")
+          .setDescription(`**${username}** a payé la VIP (2€) !\nValider l'accès ?`)
+          .setColor(0x8b5cf6)
+          .setFooter({ text: "RaykoStream" });
         const row = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setCustomId(`vip_approve:${username}`).setLabel("Oui").setStyle(ButtonStyle.Success),
-          new ButtonBuilder().setCustomId(`vip_reject:${username}`).setLabel("Non").setStyle(ButtonStyle.Danger)
+          new ButtonBuilder().setCustomId(`vip_approve:${username}`).setLabel("✅ Oui").setStyle(ButtonStyle.Success),
+          new ButtonBuilder().setCustomId(`vip_reject:${username}`).setLabel("❌ Non").setStyle(ButtonStyle.Danger)
         );
-        await channel.send({ content: `💰 **${username}** a payé la VIP ! Valider ?`, components: [row] });
+        await channel.send({ embeds: [embed], components: [row] });
         console.log("Notif envoyée pour", username);
       }
     } catch (e) { console.error("Poll error:", e.message); }
