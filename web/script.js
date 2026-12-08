@@ -3114,11 +3114,14 @@ function showPaymentModal() {
             <p class="pay-sub">Les membres VIP et les admins ont un accès illimité au direct.</p>
             <div class="modal-actions">
                 <button type="button" class="modal-btn primary" id="payButton">Payer 2€ avec PayPal</button>
-                <button type="button" class="modal-btn" id="paidButton">J'ai payé</button>
+                <button type="button" class="modal-btn" id="paidButton" style="display:none">J'ai payé</button>
                 <button type="button" class="modal-btn" data-close>Annuler</button>
             </div>`);
-    document.getElementById("payButton")?.addEventListener("click", startPayment);
-    document.getElementById("paidButton")?.addEventListener("click", () => { alert("Merci d'avoir payé, Rayko va vérifier l'achat et vous mettre (ou pas) l'accès au flux en direct."); });
+    document.getElementById("payButton")?.addEventListener("click", () => { window.open("https://paypal.me/itzrvyko/2EUR", "_blank"); document.getElementById("paidButton").style.display = ""; });
+    document.getElementById("paidButton")?.addEventListener("click", async () => {
+        try { await fetch("/api/payment/notify", { method: "POST", headers: authHeaders() }); } catch (_) {}
+        alert("Merci d'avoir payé, Rayko va vérifier l'achat et vous mettre (ou pas) l'accès au flux en direct.");
+    });
 }
 
 async function openAdminPanel() {

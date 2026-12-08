@@ -416,6 +416,17 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { paid: false, status: cap.status });
         } catch (e) { return send(res, 500, { error: "Erreur réseau PayPal." }); }
       }
+      if (req.method === "POST" && pathname === "/api/payment/notify") {
+        const user = currentUser(req);
+        if (!user) return send(res, 401, { error: "Non connecté." });
+        const webhook = process.env.DISCORD_WEBHOOK_URL;
+        if (webhook) {
+          try {
+            await fetch(webhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: `💰 ${user.username} a payé la VIP ! Vérifie PayPal pour confirmer.` }) });
+          } catch (_) {}
+        }
+        return send(res, 200, { ok: true });
+      }
       return send(res, 404, { error: "Route inconnue." });
     } catch (error) {
       return send(res, 400, { error: error.message });
