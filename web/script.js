@@ -3090,13 +3090,7 @@ async function doLogout() {
 }
 
 async function startPayment() {
-    try {
-        const r = await fetch("/api/payment/checkout", { method: "POST", headers: authHeaders() });
-        const d = await r.json();
-        if (!r.ok) { alert(d.error || "Erreur"); return; }
-        if (d.alreadyPaid) { await refreshAuth(); closeModal(); return; }
-        if (d.url) window.location.href = d.url;
-    } catch (e) { alert("Erreur réseau."); }
+    window.location.href = "https://paypal.me/itzrvyko/2EUR";
 }
     openModal(`
         <div class="modal-head">
