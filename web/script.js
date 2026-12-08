@@ -3092,6 +3092,8 @@ async function doLogout() {
 async function startPayment() {
     window.location.href = "https://paypal.me/itzrvyko/2EUR";
 }
+
+function showPaymentModal() {
     openModal(`
         <div class="modal-head">
             <h3>Accès VIP requis</h3>
