@@ -326,8 +326,31 @@ kbd { position: absolute; right: 12px; padding: 3px 7px; border: 1px solid var(-
 }
 
 /* =========================================================
-   AMÉLIORATIONS VISUELLES (override)
-========================================================= */
+   MOBILE OPTIMIZATIONS
+   ========================================================= */
+@media (max-width: 480px) {
+    .header { padding: 0 10px; }
+    .brand-name { font-size: 14px; }
+    .nav-link { padding: 4px 8px; font-size: 11px; }
+    .hero { min-height: 320px; padding: 40px 12px 50px; }
+    .hero h1 { font-size: 26px; letter-spacing: -1px; }
+    .hero p { font-size: 13px; }
+    .search-section { width: calc(100% - 16px); margin-top: -20px; }
+    .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .anime-card { flex: 0 0 120px; }
+    .top10-card { flex: 0 0 110px; }
+    .detail-layout { grid-template-columns: 90px minmax(0, 1fr); gap: 12px; padding: 12px; }
+    .detail-information h1 { font-size: 18px; }
+    .episode-card { grid-template-columns: 80px minmax(0, 1fr); gap: 8px; padding: 8px; }
+    .player-section { width: calc(100% - 12px); padding: 10px; }
+    .video-js { border-radius: 10px; }
+    .modal { width: 95vw; max-width: 95vw; margin: 10px; }
+    .modal-body { padding: 12px; }
+    .modal-btn { padding: 10px 14px; font-size: 13px; }
+    input, select, button { font-size: 16px; } /* prevent zoom on iOS */
+    .footer-bottom { font-size: 10px; }
+    .top10-section { width: calc(100% - 16px); }
+}
 
 ::selection { background: rgba(168, 85, 247, 0.35); color: #fff; }
 
