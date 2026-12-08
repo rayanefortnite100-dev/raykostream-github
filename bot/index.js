@@ -1,4 +1,3 @@
-require("dotenv").config();
 const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle, REST, Routes } = require("discord.js");
 
 const token = process.env.DISCORD_BOT_TOKEN;
