@@ -2779,9 +2779,9 @@ async function initializeRaykoStream() {
         loadResumeFromServer();
         const params = new URLSearchParams(location.search);
         if (params.get("payment") === "success") {
-            const sid = params.get("session_id");
-            if (sid) {
-                try { await fetch("/api/payment/verify?session_id=" + encodeURIComponent(sid), { headers: authHeaders() }); } catch (_) {}
+            const orderId = params.get("token") || params.get("order_id");
+            if (orderId) {
+                try { await fetch("/api/payment/verify?order_id=" + encodeURIComponent(orderId), { headers: authHeaders() }); } catch (_) {}
                 await refreshAuth();
             }
             history.replaceState({}, "", location.pathname);
@@ -3107,7 +3107,7 @@ async function startPayment() {
             <p class="pay-text">Il faut payer <strong>2€</strong> pour accéder au flux en direct (à vie).</p>
             <p class="pay-sub">Les membres VIP et les admins ont un accès illimité au direct.</p>
             <div class="modal-actions">
-                <button type="button" class="modal-btn primary" id="payButton">Payer 2€ (Carte / PayPal / Apple Pay)</button>
+                <button type="button" class="modal-btn primary" id="payButton">Payer 2€ avec PayPal</button>
                 <button type="button" class="modal-btn" data-close>Annuler</button>
             </div>`);
     document.getElementById("payButton")?.addEventListener("click", startPayment);

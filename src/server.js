@@ -353,51 +353,68 @@ const server = http.createServer(async (req, res) => {
         const user = currentUser(req);
         if (!user) return send(res, 401, { error: "Non connecté." });
         if (user.role === "vip" || user.role === "admin" || user.paid) return send(res, 200, { alreadyPaid: true });
-        const stripeKey = process.env.STRIPE_SECRET_KEY;
-        if (!stripeKey) return send(res, 500, { error: "Paiement non configuré (STRIPE_SECRET_KEY manquant)." });
+        const clientId = process.env.PAYPAL_CLIENT_ID;
+        const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+        if (!clientId || !clientSecret) return send(res, 500, { error: "Paiement non configuré (PAYPAL_CLIENT_ID/SECRET manquants)." });
+        const mode = (process.env.PAYPAL_MODE || "sandbox").toLowerCase() === "live" ? "live" : "sandbox";
+        const base = mode === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
         const origin = `${req.headers["x-forwarded-proto"] || "https"}://${req.headers.host || "localhost"}`;
-        const params = new URLSearchParams();
-        params.set("mode", "payment");
-        params.set("success_url", `${origin}/?payment=success&session_id={CHECKOUT_SESSION_ID}`);
-        params.set("cancel_url", `${origin}/?payment=cancel`);
-        params.set("client_reference_id", user.username);
-        params.set("line_items[0][price_data][currency]", "eur");
-        params.set("line_items[0][price_data][product_data][name]", "Accès direct RaykoStream (à vie)");
-        params.set("line_items[0][price_data][unit_amount]", "200");
-        params.set("line_items[0][quantity]", "1");
-        params.set("metadata[username]", user.username);
         try {
-          const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+          const tokenRes = await fetch(base + "/v1/oauth2/token", {
             method: "POST",
-            headers: { "Authorization": "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded" },
-            body: params.toString()
+            headers: { "Authorization": "Basic " + Buffer.from(clientId + ":" + clientSecret).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
+            body: "grant_type=client_credentials"
           });
-          const d = await r.json();
-          if (!r.ok) return send(res, 500, { error: d.error?.message || "Erreur Stripe." });
-          return send(res, 200, { url: d.url, sessionId: d.id });
-        } catch (e) { return send(res, 500, { error: "Erreur réseau Stripe." }); }
+          const tokenData = await tokenRes.json();
+          if (!tokenRes.ok) return send(res, 500, { error: tokenData.error_description || "Erreur PayPal auth." });
+          const accessToken = tokenData.access_token;
+          const orderRes = await fetch(base + "/v2/checkout/orders", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              intent: "CAPTURE",
+              purchase_units: [{ amount: { currency_code: "EUR", value: "2.00" }, custom_id: user.username, description: "Accès direct RaykoStream (à vie)" }],
+              application_context: { return_url: origin + "/?payment=success", cancel_url: origin + "/?payment=cancel" }
+            })
+          });
+          const order = await orderRes.json();
+          if (!orderRes.ok) return send(res, 500, { error: order.message || "Erreur PayPal order." });
+          const approveLink = (order.links || []).find(l => l.rel === "approve");
+          return send(res, 200, { url: approveLink ? approveLink.href : null, orderId: order.id });
+        } catch (e) { return send(res, 500, { error: "Erreur réseau PayPal." }); }
       }
       if (req.method === "GET" && pathname === "/api/payment/verify") {
         const user = currentUser(req);
         if (!user) return send(res, 401, { error: "Non connecté." });
-        const sid = parsed.searchParams.get("session_id");
-        if (!sid) return send(res, 400, { error: "session_id manquant." });
-        const stripeKey = process.env.STRIPE_SECRET_KEY;
-        if (!stripeKey) return send(res, 500, { error: "Paiement non configuré." });
+        const orderId = parsed.searchParams.get("order_id");
+        if (!orderId) return send(res, 400, { error: "order_id manquant." });
+        const clientId = process.env.PAYPAL_CLIENT_ID;
+        const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+        if (!clientId || !clientSecret) return send(res, 500, { error: "Paiement non configuré." });
+        const mode = (process.env.PAYPAL_MODE || "sandbox").toLowerCase() === "live" ? "live" : "sandbox";
+        const base = mode === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
         try {
-          const r = await fetch("https://api.stripe.com/v1/checkout/sessions/" + encodeURIComponent(sid), {
-            headers: { "Authorization": "Bearer " + stripeKey }
+          const tokenRes = await fetch(base + "/v1/oauth2/token", {
+            method: "POST",
+            headers: { "Authorization": "Basic " + Buffer.from(clientId + ":" + clientSecret).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
+            body: "grant_type=client_credentials"
           });
-          const d = await r.json();
-          if (!r.ok) return send(res, 500, { error: d.error?.message || "Erreur Stripe." });
-          if (d.payment_status === "paid" && (d.client_reference_id === user.username || d.metadata?.username === user.username)) {
+          const tokenData = await tokenRes.json();
+          if (!tokenRes.ok) return send(res, 500, { error: tokenData.error_description || "Erreur PayPal auth." });
+          const accessToken = tokenData.access_token;
+          const capRes = await fetch(base + "/v2/checkout/orders/" + encodeURIComponent(orderId) + "/capture", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json" }
+          });
+          const cap = await capRes.json();
+          if (cap.status === "COMPLETED") {
             const users = getUsers();
             const u = users.find(x => x.username === user.username);
             if (u) { u.paid = true; u.role = "vip"; writeUsers(users); }
             return send(res, 200, { paid: true });
           }
-          return send(res, 200, { paid: false, status: d.payment_status });
-        } catch (e) { return send(res, 500, { error: "Erreur réseau Stripe." }); }
+          return send(res, 200, { paid: false, status: cap.status });
+        } catch (e) { return send(res, 500, { error: "Erreur réseau PayPal." }); }
       }
       return send(res, 404, { error: "Route inconnue." });
     } catch (error) {
