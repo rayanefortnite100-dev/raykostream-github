@@ -2781,11 +2781,15 @@ async function initializeRaykoStream() {
         if (params.get("payment") === "success") {
             const orderId = params.get("token") || params.get("order_id");
             if (orderId) {
-                try { await fetch("/api/payment/verify?order_id=" + encodeURIComponent(orderId), { headers: authHeaders() }); } catch (_) {}
+                try {
+                    const r = await fetch("/api/payment/verify?order_id=" + encodeURIComponent(orderId), { headers: authHeaders() });
+                    const d = await r.json();
+                    if (d.paid) alert("Merci d'avoir payé ! Votre accès VIP est activé. Rechargez la page.");
+                    else alert("Paiement en cours de vérification par Rayko.");
+                } catch (_) {}
                 await refreshAuth();
             }
             history.replaceState({}, "", location.pathname);
-            alert("Merci d'avoir payé ! Rechargez la page pour profiter de l'accès VIP.");
         }
     });
     document.addEventListener("click", ev => {
@@ -3090,7 +3094,13 @@ async function doLogout() {
 }
 
 async function startPayment() {
-    window.open("https://paypal.me/itzrvyko/2EUR", "_blank");
+    try {
+        const r = await fetch("/api/payment/checkout", { method: "POST", headers: authHeaders() });
+        const d = await r.json();
+        if (!r.ok) { alert(d.error || "Erreur"); return; }
+        if (d.alreadyPaid) { await refreshAuth(); closeModal(); return; }
+        if (d.url) window.location.href = d.url;
+    } catch (e) { alert("Erreur réseau."); }
 }
 
 function showPaymentModal() {
