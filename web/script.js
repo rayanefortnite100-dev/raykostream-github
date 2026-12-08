@@ -2308,9 +2308,9 @@ function setPlayerSource(url) {
 
     const isHLS = /\.m3u8($|\?)/i.test(url);
 
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-    if (isIOS) {
+    if (isMobile) {
         const video = DOM.video;
         if (video) {
             video.src = url;
