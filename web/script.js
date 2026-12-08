@@ -3090,7 +3090,7 @@ async function doLogout() {
 }
 
 async function startPayment() {
-    window.location.href = "https://paypal.me/itzrvyko/2EUR";
+    window.open("https://paypal.me/itzrvyko/2EUR", "_blank");
 }
 
 function showPaymentModal() {
