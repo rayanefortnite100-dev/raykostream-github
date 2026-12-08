@@ -3108,7 +3108,7 @@ function showPaymentModal() {
                 <button type="button" class="modal-btn" data-close>Annuler</button>
             </div>`);
     document.getElementById("payButton")?.addEventListener("click", startPayment);
-    document.getElementById("paidButton")?.addEventListener("click", () => { window.location.href = "/?payment=success"; });
+    document.getElementById("paidButton")?.addEventListener("click", () => { alert("Merci d'avoir payé, Rayko va vérifier l'achat et vous mettre (ou pas) l'accès au flux en direct."); });
 }
 
 async function openAdminPanel() {
