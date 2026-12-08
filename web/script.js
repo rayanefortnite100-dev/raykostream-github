@@ -2775,7 +2775,19 @@ async function initializeRaykoStream() {
 
     // Comptes / auth
     injectAuthUI();
-    refreshAuth().then(() => loadResumeFromServer());
+    refreshAuth().then(async () => {
+        loadResumeFromServer();
+        const params = new URLSearchParams(location.search);
+        if (params.get("payment") === "success") {
+            const sid = params.get("session_id");
+            if (sid) {
+                try { await fetch("/api/payment/verify?session_id=" + encodeURIComponent(sid), { headers: authHeaders() }); } catch (_) {}
+                await refreshAuth();
+            }
+            history.replaceState({}, "", location.pathname);
+            alert("Paiement réussi ! Accès au direct débloqué.");
+        }
+    });
     document.addEventListener("click", ev => {
         if (ev.target.closest("[data-close]")) closeModal();
     });
@@ -2948,7 +2960,7 @@ async function refreshAuth() {
 
 async function ensureLiveAccess() {
     if (!STATE.auth) await refreshAuth();
-    if (STATE.auth && (STATE.auth.role === "vip" || STATE.auth.role === "admin")) return true;
+    if (STATE.auth && (STATE.auth.role === "vip" || STATE.auth.role === "admin" || STATE.auth.paid)) return true;
     showPaymentModal();
     return false;
 }
@@ -3077,19 +3089,28 @@ async function doLogout() {
     closeModal();
 }
 
-function showPaymentModal() {
+async function startPayment() {
+    try {
+        const r = await fetch("/api/payment/checkout", { method: "POST", headers: authHeaders() });
+        const d = await r.json();
+        if (!r.ok) { alert(d.error || "Erreur"); return; }
+        if (d.alreadyPaid) { await refreshAuth(); closeModal(); return; }
+        if (d.url) window.location.href = d.url;
+    } catch (e) { alert("Erreur réseau."); }
+}
     openModal(`
         <div class="modal-head">
             <h3>Accès VIP requis</h3>
             <button type="button" class="modal-close" data-close>✕</button>
         </div>
         <div class="modal-body">
-            <p class="pay-text">Il faut payer <strong>Rayane 2€</strong> pour accéder au flux en direct.</p>
+            <p class="pay-text">Il faut payer <strong>2€</strong> pour accéder au flux en direct (à vie).</p>
             <p class="pay-sub">Les membres VIP et les admins ont un accès illimité au direct.</p>
             <div class="modal-actions">
-                <button type="button" class="modal-btn primary" data-close>Compris</button>
-            </div>
-        </div>`);
+                <button type="button" class="modal-btn primary" id="payButton">Payer 2€ (Carte / PayPal / Apple Pay)</button>
+                <button type="button" class="modal-btn" data-close>Annuler</button>
+            </div>`);
+    document.getElementById("payButton")?.addEventListener("click", startPayment);
 }
 
 async function openAdminPanel() {

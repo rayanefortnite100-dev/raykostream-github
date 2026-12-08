@@ -299,7 +299,7 @@ const server = http.createServer(async (req, res) => {
         if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) return send(res, 409, { error: "Ce nom existe déjà." });
         const { salt, hash } = hashPassword(password);
         const role = (isAdmin(req, null) || users.length === 0) ? "admin" : "member";
-        users.push({ username, salt, hash, role, createdAt: new Date().toISOString() });
+        users.push({ username, salt, hash, role, createdAt: new Date().toISOString(), paid: false });
         writeUsers(users);
         const token = crypto.randomBytes(24).toString("hex");
         const sessions = getSessions(); sessions[token] = username; writeSessions(sessions);
@@ -331,7 +331,7 @@ const server = http.createServer(async (req, res) => {
         const admin = isAdmin(req, user);
         const ip = getClientIp(req);
         if (!user) return send(res, 200, { authenticated: false, username: null, role: admin ? "admin" : "member", ip });
-        return send(res, 200, { authenticated: true, username: user.username, role: admin ? "admin" : user.role, ip, adminIps: ADMIN_IPS });
+        return send(res, 200, { authenticated: true, username: user.username, role: admin ? "admin" : user.role, ip, adminIps: ADMIN_IPS, paid: !!user.paid });
       }
       if (req.method === "GET" && pathname === "/api/admin/users") {
         if (!isAdmin(req, currentUser(req))) return send(res, 403, { error: "Accès refusé." });
@@ -348,6 +348,56 @@ const server = http.createServer(async (req, res) => {
         if (!u) return send(res, 404, { error: "Utilisateur introuvable." });
         u.role = role; writeUsers(users);
         return send(res, 200, { ok: true, username, role });
+      }
+      if (req.method === "POST" && pathname === "/api/payment/checkout") {
+        const user = currentUser(req);
+        if (!user) return send(res, 401, { error: "Non connecté." });
+        if (user.role === "vip" || user.role === "admin" || user.paid) return send(res, 200, { alreadyPaid: true });
+        const stripeKey = process.env.STRIPE_SECRET_KEY;
+        if (!stripeKey) return send(res, 500, { error: "Paiement non configuré (STRIPE_SECRET_KEY manquant)." });
+        const origin = `${req.headers["x-forwarded-proto"] || "https"}://${req.headers.host || "localhost"}`;
+        const params = new URLSearchParams();
+        params.set("mode", "payment");
+        params.set("success_url", `${origin}/?payment=success&session_id={CHECKOUT_SESSION_ID}`);
+        params.set("cancel_url", `${origin}/?payment=cancel`);
+        params.set("client_reference_id", user.username);
+        params.set("line_items[0][price_data][currency]", "eur");
+        params.set("line_items[0][price_data][product_data][name]", "Accès direct RaykoStream (à vie)");
+        params.set("line_items[0][price_data][unit_amount]", "200");
+        params.set("line_items[0][quantity]", "1");
+        params.set("metadata[username]", user.username);
+        try {
+          const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded" },
+            body: params.toString()
+          });
+          const d = await r.json();
+          if (!r.ok) return send(res, 500, { error: d.error?.message || "Erreur Stripe." });
+          return send(res, 200, { url: d.url, sessionId: d.id });
+        } catch (e) { return send(res, 500, { error: "Erreur réseau Stripe." }); }
+      }
+      if (req.method === "GET" && pathname === "/api/payment/verify") {
+        const user = currentUser(req);
+        if (!user) return send(res, 401, { error: "Non connecté." });
+        const sid = parsed.searchParams.get("session_id");
+        if (!sid) return send(res, 400, { error: "session_id manquant." });
+        const stripeKey = process.env.STRIPE_SECRET_KEY;
+        if (!stripeKey) return send(res, 500, { error: "Paiement non configuré." });
+        try {
+          const r = await fetch("https://api.stripe.com/v1/checkout/sessions/" + encodeURIComponent(sid), {
+            headers: { "Authorization": "Bearer " + stripeKey }
+          });
+          const d = await r.json();
+          if (!r.ok) return send(res, 500, { error: d.error?.message || "Erreur Stripe." });
+          if (d.payment_status === "paid" && (d.client_reference_id === user.username || d.metadata?.username === user.username)) {
+            const users = getUsers();
+            const u = users.find(x => x.username === user.username);
+            if (u) { u.paid = true; u.role = "vip"; writeUsers(users); }
+            return send(res, 200, { paid: true });
+          }
+          return send(res, 200, { paid: false, status: d.payment_status });
+        } catch (e) { return send(res, 500, { error: "Erreur réseau Stripe." }); }
       }
       return send(res, 404, { error: "Route inconnue." });
     } catch (error) {
