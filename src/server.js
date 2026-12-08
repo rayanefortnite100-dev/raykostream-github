@@ -416,6 +416,17 @@ const server = http.createServer(async (req, res) => {
           return send(res, 200, { paid: false, status: cap.status });
         } catch (e) { return send(res, 500, { error: "Erreur réseau PayPal." }); }
       }
+      if (req.method === "POST" && pathname === "/api/payment/approve") {
+        const secret = req.headers["x-bot-secret"] || "";
+        if (!process.env.BOT_SECRET || secret !== process.env.BOT_SECRET) return send(res, 403, { error: "Accès refusé." });
+        const body = await readBody(req);
+        const username = String(body.username || "");
+        const users = getUsers();
+        const u = users.find(x => x.username === username);
+        if (!u) return send(res, 404, { error: "Utilisateur introuvable." });
+        u.paid = true; u.role = "vip"; writeUsers(users);
+        return send(res, 200, { ok: true, username });
+      }
       if (req.method === "POST" && pathname === "/api/payment/notify") {
         const user = currentUser(req);
         if (!user) return send(res, 401, { error: "Non connecté." });
