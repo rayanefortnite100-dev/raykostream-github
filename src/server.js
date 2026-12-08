@@ -451,9 +451,6 @@ const server = http.createServer(async (req, res) => {
         }
         return send(res, 200, { ok: true });
       }
-        }
-        return send(res, 200, { ok: true });
-      }
       return send(res, 404, { error: "Route inconnue." });
     } catch (error) {
       return send(res, 400, { error: error.message });
