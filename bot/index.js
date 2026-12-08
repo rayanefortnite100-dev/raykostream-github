@@ -8,13 +8,7 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBit
 
 client.once("ready", () => {
   console.log(`Bot RaykoStream connecté en tant que ${client.user.tag}`);
-  client.user.setActivity("RaykoStream", {
-  type: 0,
-  buttons: [
-    { label: "Regarder RaykoStream", url: "https://raykowebsite.site" },
-    { label: "Twitch", url: "https://www.twitch.tv/raykostream" }
-  ]
-});
+  client.user.setActivity("Regarde RaykoStream (raykowebsite.site)", { type: 1, url: "https://www.twitch.tv/raykostream" });
 });
 
 client.on("interactionCreate", async (interaction) => {
