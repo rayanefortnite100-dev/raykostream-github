@@ -2298,25 +2298,6 @@ function updateNextEpisodeTopButton() {
 }
 
 function setPlayerSource(url) {
-    const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-    if (isMobile) {
-        if (!isAuthorizedMediaUrl(url)) {
-            if (DOM.playerMessage) DOM.playerMessage.textContent = "Source non autorisée.";
-            return;
-        }
-        const video = DOM.video;
-        if (video) {
-            video.src = url;
-            video.load();
-            video.play().catch(() => {
-                if (DOM.playerMessage) DOM.playerMessage.textContent = "Clique sur Lecture.";
-            });
-        }
-        if (DOM.playerMessage) DOM.playerMessage.textContent = "";
-        return;
-    }
-
     const player = initializePlayer();
     if (!player) return;
 

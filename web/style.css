@@ -834,6 +834,6 @@ html { scroll-behavior: auto; }
 
 .player-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;} .player-heading h2{font-size:16px;margin:0;} .close-player-button{padding:6px 12px;font-size:12px;} 
 
-@media(max-width:768px){.vjs-big-play-button{display:none!important;}} 
+
 
 @media(max-width:768px){.player-wrapper{min-height:200px;} .video-js,.video-js video{width:100%!important;height:auto!important;min-height:200px;display:block!important;visibility:visible!important;opacity:1!important;} } 
