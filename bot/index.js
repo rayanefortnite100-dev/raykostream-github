@@ -54,8 +54,9 @@ client.once("ready", async () => {
           new ButtonBuilder().setCustomId(`vip_reject:${username}`).setLabel("Non").setStyle(ButtonStyle.Danger)
         );
         await channel.send({ content: `💰 **${username}** a payé la VIP ! Valider ?`, components: [row] });
+        console.log("Notif envoyée pour", username);
       }
-    } catch (_) {}
+    } catch (e) { console.error("Poll error:", e.message); }
   }, 10000);
 });
 
