@@ -44,9 +44,10 @@ client.once("ready", async () => {
     try {
       const r = await fetch(SITE_URL + "/api/payment/pending", { headers: { "X-Bot-Secret": BOT_SECRET } });
       const d = await r.json();
+      console.log("Poll:", r.status, JSON.stringify(d));
       if (!r.ok || !Array.isArray(d.pending)) return;
       const channel = await client.channels.fetch(NOTIFY_CHANNEL);
-      if (!channel) return;
+      if (!channel) { console.log("Channel not found:", NOTIFY_CHANNEL); return; }
       for (const username of d.pending) {
         const row = new ActionRowBuilder().addComponents(
           new ButtonBuilder().setCustomId(`vip_approve:${username}`).setLabel("Oui").setStyle(ButtonStyle.Success),
