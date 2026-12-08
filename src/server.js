@@ -283,6 +283,8 @@ function startJob(url, filename) {
   return job;
 }
 
+const pendingPayments = new Set();
+
 const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   const pathname = decodeURIComponent(parsed.pathname);
@@ -427,8 +429,6 @@ const server = http.createServer(async (req, res) => {
         u.paid = true; u.role = "vip"; writeUsers(users);
         return send(res, 200, { ok: true, username });
       }
-const pendingPayments = new Set();
-
       if (req.method === "POST" && pathname === "/api/payment/notify") {
         const user = currentUser(req);
         if (!user) return send(res, 401, { error: "Non connecté." });
