@@ -287,7 +287,7 @@ const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   const pathname = decodeURIComponent(parsed.pathname);
 
-  if (pathname.startsWith("/api/auth/") || pathname.startsWith("/api/admin/")) {
+  if (pathname.startsWith("/api/auth/") || pathname.startsWith("/api/admin/") || pathname.startsWith("/api/payment/")) {
     try {
       if (req.method === "POST" && pathname === "/api/auth/register") {
         const body = await readBody(req);
