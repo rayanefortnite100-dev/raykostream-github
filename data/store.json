@@ -52,12 +52,12 @@
         "poster": "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/mLoI2Zto2JYUvSB8PpqvZIV7vWj.jpg",
         "season": 4,
         "episode": 209,
-        "currentTime": 692.975949,
+        "currentTime": 693.379844,
         "duration": 1360.6500000000003,
-        "percent": 50.929772461691094,
+        "percent": 50.95945643626207,
         "key": "tv:3862",
-        "status": null,
-        "updatedAt": 1796760570878
+        "status": "active",
+        "updatedAt": 1796761076838
       },
       {
         "mediaId": 8459,
