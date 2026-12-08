@@ -2308,6 +2308,21 @@ function setPlayerSource(url) {
 
     const isHLS = /\.m3u8($|\?)/i.test(url);
 
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (isIOS) {
+        const video = DOM.video;
+        if (video) {
+            video.src = url;
+            video.load();
+            video.play().catch(() => {
+                if (DOM.playerMessage) DOM.playerMessage.textContent = "Clique sur Lecture.";
+            });
+        }
+        if (DOM.playerMessage) DOM.playerMessage.textContent = "";
+        return;
+    }
+
     player.src({ src: url, type: isHLS ? "application/x-mpegURL" : "video/mp4" });
 
     player.ready(() => {
