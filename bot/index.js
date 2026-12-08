@@ -1,23 +1,22 @@
+require("dotenv").config();
 const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle, REST, Routes } = require("discord.js");
+const fs = require("fs");
+const path = require("path");
 
 const token = process.env.DISCORD_BOT_TOKEN;
 if (!token) { console.error("DISCORD_BOT_TOKEN manquant"); process.exit(1); }
 
-const fs = require("fs");
-const path = require("path");
 const CONFIG_FILE = path.join(__dirname, "botconfig.json");
-
-function loadConfig() {
-  try { return JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch (_) { return {}; }
-}
-function saveConfig(cfg) {
-  try { fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2)); } catch (_) {}
-}
+function loadConfig() { try { return JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch (_) { return {}; } }
+function saveConfig(cfg) { try { fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2)); } catch (_) {} }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
 let NOTIFY_CHANNEL = loadConfig().notifyChannel || process.env.NOTIFY_CHANNEL_ID || "1333125256445038773";
 const SITE_URL = (process.env.SITE_URL || "https://raykowebsite.site").replace(/\/$/, "");
 const BOT_SECRET = process.env.BOT_SECRET || "";
+
+function getMoney() { return loadConfig().money || 0; }
+function setMoney(v) { const c = loadConfig(); c.money = v; saveConfig(c); }
 
 client.once("ready", async () => {
   console.log(`Bot RaykoStream connecté en tant que ${client.user.tag}`);
@@ -26,20 +25,24 @@ client.once("ready", async () => {
     status: "online"
   });
 
-  // Enregistrer les commandes slash
   try {
     const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_BOT_TOKEN);
     await rest.put(Routes.applicationCommands(client.user.id), {
       body: [
         { name: "ping", description: "Vérifie que le bot est en ligne" },
         { name: "statut", description: "Affiche le statut du site" },
-        { name: "setup", description: "Définir le salon de notification des paiements", options: [{ name: "salon", type: 7, description: "Salon où envoyer les notifs", required: true }] }
+        { name: "setup", description: "Définir le salon de notification des paiements", options: [{ name: "salon", type: 7, description: "Salon où envoyer les notifs", required: true }] },
+        { name: "chiffres", description: "Affiche le total d'argent gagné" },
+        { name: "reset", description: "Remet le total d'argent à 0" },
+        { name: "raykomoney", description: "Ajouter ou retirer de l'argent", options: [
+          { name: "action", type: 3, description: "add ou remove", required: true, choices: [{ name: "add", value: "add" }, { name: "remove", value: "remove" }] },
+          { name: "montant", type: 10, description: "Montant en euros", required: true }
+        ]}
       ]
     });
     console.log("Commandes slash enregistrées.");
   } catch (e) { console.error("Erreur enregistrement commandes:", e.message); }
 
-  // Polling des paiements en attente toutes les 10s
   setInterval(async () => {
     try {
       const r = await fetch(SITE_URL + "/api/payment/pending", { headers: { "X-Bot-Secret": BOT_SECRET } });
@@ -76,13 +79,26 @@ client.on("interactionCreate", async (interaction) => {
       const ch = interaction.options.getChannel("salon");
       if (!ch) { await interaction.reply("Salon invalide."); return; }
       NOTIFY_CHANNEL = ch.id;
-      saveConfig({ notifyChannel: ch.id });
+      saveConfig({ ...loadConfig(), notifyChannel: ch.id });
       await interaction.reply(`✅ Salon de notification défini : <#${ch.id}>`);
+    }
+    if (interaction.commandName === "chiffres") {
+      await interaction.reply(`💰 Total gagné : **${getMoney().toFixed(2)}€**`);
+    }
+    if (interaction.commandName === "reset") {
+      setMoney(0);
+      await interaction.reply("🔄 Total remis à 0.");
+    }
+    if (interaction.commandName === "raykomoney") {
+      const action = interaction.options.getString("action");
+      const montant = interaction.options.getNumber("montant");
+      let m = getMoney();
+      if (action === "add") { m += montant; setMoney(m); await interaction.reply(`➕ ${montant}€ ajouté. Total : **${m.toFixed(2)}€**`); }
+      else { m -= montant; setMoney(m); await interaction.reply(`➖ ${montant}€ retiré. Total : **${m.toFixed(2)}€**`); }
     }
     return;
   }
 
-  // Boutons Oui / Non pour approuver le VIP
   if (interaction.isButton()) {
     const [action, username] = interaction.customId.split(":");
     if (action === "vip_approve") {
@@ -95,20 +111,20 @@ client.on("interactionCreate", async (interaction) => {
         });
         const d = await r.json();
         if (r.ok && d.ok) {
-          await interaction.editReply({ content: `✅ **${username}** a reçu l'accès VIP.`, components: [] });
+          setMoney(getMoney() + 2);
+          await interaction.editReply({ content: `✅ **${username}** a reçu l'accès VIP.`, embeds: [], components: [] });
         } else {
-          await interaction.editReply({ content: `❌ Erreur pour **${username}** : ${d.error || "inconnue"}`, components: [] });
+          await interaction.editReply({ content: `❌ Erreur pour **${username}** : ${d.error || "inconnue"}`, embeds: [], components: [] });
         }
       } catch (e) {
-        await interaction.editReply({ content: `❌ Erreur réseau.`, components: [] });
+        await interaction.editReply({ content: `❌ Erreur réseau.`, embeds: [], components: [] });
       }
     }
     if (action === "vip_reject") {
       await interaction.deferUpdate();
-      await interaction.editReply({ content: `⛔ **${username}** : demande rejetée.`, components: [] });
+      await interaction.editReply({ content: `⛔ **${username}** : demande rejetée.`, embeds: [], components: [] });
     }
   }
 });
 
-// Serveur HTTP supprimé — le bot utilise le polling
 client.login(token);
