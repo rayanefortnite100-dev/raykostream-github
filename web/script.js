@@ -2785,7 +2785,7 @@ async function initializeRaykoStream() {
                 await refreshAuth();
             }
             history.replaceState({}, "", location.pathname);
-            alert("Paiement réussi ! Accès au direct débloqué.");
+            alert("Merci d'avoir payé ! Rechargez la page pour profiter de l'accès VIP.");
         }
     });
     document.addEventListener("click", ev => {
@@ -3104,9 +3104,11 @@ function showPaymentModal() {
             <p class="pay-sub">Les membres VIP et les admins ont un accès illimité au direct.</p>
             <div class="modal-actions">
                 <button type="button" class="modal-btn primary" id="payButton">Payer 2€ avec PayPal</button>
+                <button type="button" class="modal-btn" id="paidButton">J'ai payé</button>
                 <button type="button" class="modal-btn" data-close>Annuler</button>
             </div>`);
     document.getElementById("payButton")?.addEventListener("click", startPayment);
+    document.getElementById("paidButton")?.addEventListener("click", () => { window.location.href = "/?payment=success"; });
 }
 
 async function openAdminPanel() {
