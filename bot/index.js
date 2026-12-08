@@ -1,20 +1,44 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { Client, GatewayIntentBits, EmbedBuilder, ActivityType, ActionRowBuilder, ButtonBuilder, ButtonStyle, REST, Routes } = require("discord.js");
 
 const token = process.env.DISCORD_BOT_TOKEN;
 if (!token) { console.error("DISCORD_BOT_TOKEN manquant"); process.exit(1); }
 
+const fs = require("fs");
+const path = require("path");
+const CONFIG_FILE = path.join(__dirname, "botconfig.json");
+
+function loadConfig() {
+  try { return JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch (_) { return {}; }
+}
+function saveConfig(cfg) {
+  try { fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2)); } catch (_) {}
+}
+
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
-const NOTIFY_CHANNEL = process.env.NOTIFY_CHANNEL_ID || "1333125256445038773";
+let NOTIFY_CHANNEL = loadConfig().notifyChannel || process.env.NOTIFY_CHANNEL_ID || "1333125256445038773";
 const SITE_URL = (process.env.SITE_URL || "https://raykowebsite.site").replace(/\/$/, "");
 const BOT_SECRET = process.env.BOT_SECRET || "";
 
-client.once("ready", () => {
+client.once("ready", async () => {
   console.log(`Bot RaykoStream connecté en tant que ${client.user.tag}`);
   client.user.setPresence({
     activities: [{ name: "Regarde RaykoStream (raykowebsite.site)", type: ActivityType.Streaming, url: "https://www.twitch.tv/raykostream" }],
     status: "online"
   });
+
+  // Enregistrer les commandes slash
+  try {
+    const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_BOT_TOKEN);
+    await rest.put(Routes.applicationCommands(client.user.id), {
+      body: [
+        { name: "ping", description: "Vérifie que le bot est en ligne" },
+        { name: "statut", description: "Affiche le statut du site" },
+        { name: "setup", description: "Définir le salon de notification des paiements", options: [{ name: "salon", type: 7, description: "Salon où envoyer les notifs", required: true }] }
+      ]
+    });
+    console.log("Commandes slash enregistrées.");
+  } catch (e) { console.error("Erreur enregistrement commandes:", e.message); }
 
   // Polling des paiements en attente toutes les 10s
   setInterval(async () => {
@@ -41,6 +65,13 @@ client.on("interactionCreate", async (interaction) => {
     if (interaction.commandName === "statut") {
       const embed = new EmbedBuilder().setTitle("RaykoStream").setDescription("Site : https://raykowebsite.site").setColor(0x8b5cf6);
       await interaction.reply({ embeds: [embed] });
+    }
+    if (interaction.commandName === "setup") {
+      const ch = interaction.options.getChannel("salon");
+      if (!ch) { await interaction.reply("Salon invalide."); return; }
+      NOTIFY_CHANNEL = ch.id;
+      saveConfig({ notifyChannel: ch.id });
+      await interaction.reply(`✅ Salon de notification défini : <#${ch.id}>`);
     }
     return;
   }
