@@ -56,8 +56,8 @@
         "duration": 1360.6500000000003,
         "percent": 61.03444956454634,
         "key": "tv:3862",
-        "status": null,
-        "updatedAt": 1796764893236
+        "status": "active",
+        "updatedAt": 1796826076853
       },
       {
         "mediaId": 8459,
