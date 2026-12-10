@@ -28,6 +28,14 @@
       "role": "vip",
       "createdAt": "2026-12-08T12:40:05.508Z",
       "paid": true
+    },
+    {
+      "username": "kakarabalagrosse",
+      "salt": "2830c53843f2cc20f3cbabc5e8db365e",
+      "hash": "56d5e03606b4f147e7c491eabda756e6830031775da055432aa408c70c9e1c9f4748dd1c0287f7715b2620bd8222bd22f5b334bf46f6307bf39815935db3c07f",
+      "role": "member",
+      "createdAt": "2026-12-10T09:26:31.637Z",
+      "paid": false
     }
   ],
   "sessions": {
@@ -41,7 +49,8 @@
     "6b35c251afa2f33c68cce13b3b4c1ad3569e14d42d7eee8d": "admin",
     "1d12540deb10593fb84f61314c5b56b204ffc76e05fdfbb9": "lohansama",
     "bfc508d4bb0812ececd5f3b0190f379cc99b03e73b4d1c39": "admin",
-    "2e648c0b390f5fa61d83056f4211217d32d242380f6d49e1": "admin"
+    "2e648c0b390f5fa61d83056f4211217d32d242380f6d49e1": "admin",
+    "323b19dd63073aa6d8e6fd634865f355a65b4f59bcd2bd54": "kakarabalagrosse"
   },
   "resume": {
     "admin": [
