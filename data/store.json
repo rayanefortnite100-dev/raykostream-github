@@ -49,7 +49,8 @@
     "6b35c251afa2f33c68cce13b3b4c1ad3569e14d42d7eee8d": "admin",
     "1d12540deb10593fb84f61314c5b56b204ffc76e05fdfbb9": "lohansama",
     "bfc508d4bb0812ececd5f3b0190f379cc99b03e73b4d1c39": "admin",
-    "323b19dd63073aa6d8e6fd634865f355a65b4f59bcd2bd54": "kakarabalagrosse"
+    "323b19dd63073aa6d8e6fd634865f355a65b4f59bcd2bd54": "kakarabalagrosse",
+    "179d4aba9f669e1f56a2f8c992bf752b50a3b5051da3f855": "test"
   },
   "resume": {
     "admin": [
@@ -106,12 +107,12 @@
         "poster": "https://www.themoviedb.org/t/p/w600_and_h900_bestv2/mLoI2Zto2JYUvSB8PpqvZIV7vWj.jpg",
         "season": 4,
         "episode": 209,
-        "currentTime": 633.171324,
+        "currentTime": 931.844714,
         "duration": 1360.6500000000003,
-        "percent": 46.53447425862638,
+        "percent": 68.48526174989892,
         "key": "tv:3862",
-        "status": "active",
-        "updatedAt": 1796760488160
+        "status": null,
+        "updatedAt": 1796835300495
       },
       {
         "mediaId": 8459,
