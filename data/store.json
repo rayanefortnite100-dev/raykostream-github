@@ -36,6 +36,14 @@
       "role": "vip",
       "createdAt": "2026-12-10T09:26:31.637Z",
       "paid": false
+    },
+    {
+      "username": "Lohanlmr",
+      "salt": "c1b2d6e516d9e66222a4fe855d0de45d",
+      "hash": "fcac09457335d54e2b0cc1590b69fd16609452362c12f9a13324f2301c220ee109637e5253e270b5acd9031c9a2eb53fccb721a22050ebcfb136ad2d7096c5f4",
+      "role": "member",
+      "createdAt": "2026-12-10T14:50:37.936Z",
+      "paid": false
     }
   ],
   "sessions": {
@@ -50,7 +58,8 @@
     "1d12540deb10593fb84f61314c5b56b204ffc76e05fdfbb9": "lohansama",
     "bfc508d4bb0812ececd5f3b0190f379cc99b03e73b4d1c39": "admin",
     "323b19dd63073aa6d8e6fd634865f355a65b4f59bcd2bd54": "kakarabalagrosse",
-    "b6c7328d00ba911c941c74dc50a9152771b7aba82bab82c3": "test"
+    "b6c7328d00ba911c941c74dc50a9152771b7aba82bab82c3": "test",
+    "4f2bc182a9a3c609454467653d6f7879f2bc512f3a469702": "Lohanlmr"
   },
   "resume": {
     "admin": [
