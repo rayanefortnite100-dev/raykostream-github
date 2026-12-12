@@ -76,8 +76,244 @@ const STATE = {
     downloadCancelled: false,
     explorerPage: 1,
     explorerTotalPages: 1,
-    explorerFilter: "trending"
+    explorerFilter: "trending",
+    auth: null
 };
+
+/* =========================================================
+   AUTH / COMPTES / RÔLES / ADMIN
+========================================================= */
+
+function authToken() { return localStorage.getItem("rayko_token") || ""; }
+function setAuthToken(t) { if (t) localStorage.setItem("rayko_token", t); else localStorage.removeItem("rayko_token"); }
+function authHeaders() { const t = authToken(); return t ? { Authorization: `Bearer ${t}` } : {}; }
+
+async function refreshAuth() {
+    const token = authToken();
+    try {
+        const r = await fetch("/api/auth/me", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+        const d = await r.json();
+        STATE.auth = { token, authenticated: !!d.authenticated, username: d.username || null, role: d.role || "member" };
+    } catch (_) {
+        STATE.auth = { token, authenticated: false, username: null, role: "member" };
+    }
+    updateAccountButton();
+    return STATE.auth;
+}
+
+async function ensureLiveAccess() {
+    if (!STATE.auth) await refreshAuth();
+    if (STATE.auth && (STATE.auth.role === "vip" || STATE.auth.role === "admin" || STATE.auth.paid)) return true;
+    showPaymentModal();
+    return false;
+}
+
+function injectAuthUI() {
+    if (document.getElementById("accountButton")) return;
+    const right = document.querySelector(".header-right");
+    if (!right) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "accountButton";
+    btn.className = "account-button";
+    btn.innerHTML = '<span class="account-avatar">R</span><span class="account-label">Connexion</span>';
+    btn.addEventListener("click", openAccountModal);
+    right.insertBefore(btn, right.firstChild);
+}
+
+function updateAccountButton() {
+    const btn = document.getElementById("accountButton");
+    if (!btn) return;
+    const a = STATE.auth;
+    const label = btn.querySelector(".account-label");
+    const av = btn.querySelector(".account-avatar");
+    if (a && a.authenticated) {
+        if (label) label.textContent = a.username || "Compte";
+        if (av) av.textContent = (a.username || "R").charAt(0).toUpperCase();
+        btn.classList.toggle("is-admin", a.role === "admin");
+    } else {
+        if (label) label.textContent = "Connexion";
+        if (av) av.textContent = "R";
+        btn.classList.remove("is-admin");
+    }
+}
+
+function closeModal() { document.getElementById("raykoModalOverlay")?.remove(); }
+
+function openModal(html) {
+    closeModal();
+    const overlay = document.createElement("div");
+    overlay.id = "raykoModalOverlay";
+    overlay.className = "modal-overlay";
+    overlay.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+    overlay.addEventListener("click", e => { if (e.target === overlay) closeModal(); });
+    document.body.appendChild(overlay);
+    return overlay;
+}
+
+function openAccountModal() {
+    const a = STATE.auth;
+    if (a && a.authenticated) {
+        const adminBtn = a.role === "admin" ? '<button type="button" class="modal-btn primary" id="openAdminPanel">🛠️ Panneau Admin</button>' : "";
+        const vipBadge = a.role === "vip" ? '<span class="role-badge vip">VIP</span>' : a.role === "admin" ? '<span class="role-badge admin">ADMIN</span>' : '<span class="role-badge member">Membre</span>';
+        openModal(`
+            <div class="modal-head">
+                <h3>Mon compte</h3>
+                <button type="button" class="modal-close" data-close>✕</button>
+            </div>
+            <div class="modal-body">
+                <p class="account-line"><strong>${escapeHTML(a.username || "")}</strong> ${vipBadge}</p>
+                <div class="modal-actions">
+                    ${adminBtn}
+                    <button type="button" class="modal-btn" id="logoutButton">Se déconnecter</button>
+                </div>
+            </div>`);
+        document.getElementById("logoutButton")?.addEventListener("click", doLogout);
+        document.getElementById("openAdminPanel")?.addEventListener("click", openAdminPanel);
+        return;
+    }
+    openModal(`
+        <div class="modal-head">
+            <h3>Connexion</h3>
+            <button type="button" class="modal-close" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" data-tab="login">Se connecter</button>
+                <button type="button" class="auth-tab" data-tab="register">Créer un compte</button>
+            </div>
+            <form id="authForm" class="auth-form">
+                <label>Nom d'utilisateur
+                    <input type="text" id="authUsername" autocomplete="username" required minlength="3" maxlength="20" placeholder="Ton pseudo">
+                </label>
+                <label>Mot de passe
+                    <input type="password" id="authPassword" autocomplete="current-password" required minlength="4" placeholder="Ton mot de passe">
+                </label>
+                <p class="auth-error" id="authError"></p>
+                <button type="submit" class="modal-btn primary" id="authSubmit">Se connecter</button>
+            </form>
+        </div>`);
+    let mode = "login";
+    const tabs = document.querySelectorAll(".auth-tab");
+    tabs.forEach(t => t.addEventListener("click", () => {
+        mode = t.dataset.tab;
+        tabs.forEach(x => x.classList.toggle("active", x === t));
+        const btn = document.getElementById("authSubmit");
+        if (btn) btn.textContent = mode === "login" ? "Se connecter" : "Créer un compte";
+        const err = document.getElementById("authError"); if (err) err.textContent = "";
+    }));
+    document.getElementById("authForm")?.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const username = document.getElementById("authUsername").value.trim();
+        const password = document.getElementById("authPassword").value;
+        const errEl = document.getElementById("authError");
+        if (errEl) errEl.textContent = "";
+        try {
+            const r = await fetch(`/api/auth/${mode}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password })
+            });
+            const d = await r.json();
+            if (!r.ok) { if (errEl) errEl.textContent = d.error || "Erreur."; return; }
+            setAuthToken(d.token);
+            await refreshAuth();
+            await loadResumeFromServer();
+            closeModal();
+        } catch (_) { if (errEl) errEl.textContent = "Serveur indisponible."; }
+    });
+}
+
+async function doLogout() {
+    try { await fetch("/api/auth/logout", { method: "POST", headers: authHeaders() }); } catch (_) {}
+    setAuthToken("");
+    STATE.auth = { authenticated: false, username: null, role: "member" };
+    updateAccountButton();
+    closeModal();
+}
+
+async function startPayment() {
+    try {
+        const r = await fetch("/api/payment/checkout", { method: "POST", headers: authHeaders() });
+        const d = await r.json();
+        if (!r.ok) { alert(d.error || "Erreur"); return; }
+        if (d.alreadyPaid) { await refreshAuth(); closeModal(); return; }
+        if (d.url) window.location.href = d.url;
+    } catch (e) { alert("Erreur réseau."); }
+}
+
+function showPaymentModal() {
+    openModal(`
+        <div class="modal-head">
+            <h3>Accès VIP requis</h3>
+            <button type="button" class="modal-close" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+            <p class="pay-text">Il faut payer <strong>2€</strong> pour accéder au flux en direct (à vie).</p>
+            <p class="pay-sub">Les membres VIP et les admins ont un accès illimité au direct.</p>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn primary" id="payButton">Payer 2€ avec PayPal</button>
+                <button type="button" class="modal-btn" id="paidButton" style="display:none">J'ai payé</button>
+                <button type="button" class="modal-btn" data-close>Annuler</button>
+            </div>`);
+    document.getElementById("payButton")?.addEventListener("click", () => { window.open("https://paypal.me/itzrvyko/2EUR", "_blank"); document.getElementById("paidButton").style.display = ""; });
+    document.getElementById("paidButton")?.addEventListener("click", async () => {
+        try { await fetch("/api/payment/notify", { method: "POST", headers: authHeaders() }); } catch (_) {}
+        alert("Merci d'avoir payé, Rayko va vérifier l'achat et vous mettre (ou pas) l'accès au flux en direct.");
+    });
+}
+
+async function openAdminPanel() {
+    let users = [];
+    try {
+        const r = await fetch("/api/admin/users", { headers: authHeaders() });
+        const d = await r.json();
+        if (!r.ok) { openModal(`<div class="modal-head"><h3>Accès refusé</h3><button class="modal-close" data-close>✕</button></div><div class="modal-body"><p>${escapeHTML(d.error || "")}</p></div>`); return; }
+        users = d.users || [];
+    } catch (_) { users = []; }
+
+    const rows = users.map(u => `
+        <tr data-user="${escapeHTML(u.username)}">
+            <td>${escapeHTML(u.username)}</td>
+            <td>
+                <select class="role-select" data-user="${escapeHTML(u.username)}">
+                    <option value="member"${u.role === "member" ? " selected" : ""}>Membre</option>
+                    <option value="vip"${u.role === "vip" ? " selected" : ""}>VIP</option>
+                    <option value="admin"${u.role === "admin" ? " selected" : ""}>Admin</option>
+                </select>
+            </td>
+            <td><span class="role-status" data-user="${escapeHTML(u.username)}"></span></td>
+        </tr>`).join("");
+
+    openModal(`
+        <div class="modal-head">
+            <h3>Panneau Admin</h3>
+            <button type="button" class="modal-close" data-close>✕</button>
+        </div>
+        <div class="modal-body">
+            <p class="pay-sub">Change le rôle d'un membre. VIP = accès au direct.</p>
+            <table class="admin-table">
+                <thead><tr><th>Utilisateur</th><th>Rôle</th><th></th></tr></thead>
+                <tbody>${rows || '<tr><td colspan="3">Aucun compte.</td></tr>'}</tbody>
+            </table>
+        </div>`);
+
+    document.querySelectorAll(".role-select").forEach(sel => {
+        sel.addEventListener("change", async () => {
+            const status = document.querySelector(`.role-status[data-user="${sel.dataset.user}"]`);
+            if (status) status.textContent = "…";
+            try {
+                const r = await fetch("/api/admin/role", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...authHeaders() },
+                    body: JSON.stringify({ username: sel.dataset.user, role: sel.value })
+                });
+                const d = await r.json();
+                if (status) { status.textContent = r.ok ? "✔" : (d.error || "✘"); status.style.color = r.ok ? "var(--success)" : "var(--danger)"; }
+            } catch (_) { if (status) status.textContent = "✘"; }
+        });
+    });
+}
 
 /* =========================================================
    OUTILS DE BASE
@@ -1705,6 +1941,9 @@ function showCatalog() {
 async function checkAPI() { try { await apiRequest(CONFIG.ENDPOINTS.SEARCH("test")); setApiStatus(true); } catch { setApiStatus(false); } }
 
 async function initializeRaykoStream() {
+    injectAuthUI();
+    await refreshAuth();
+    
     // 1. Reprendre
     renderResumeGrid();
     document.getElementById("resumeClearAll")?.addEventListener("click", () => { 
@@ -1731,7 +1970,7 @@ async function initializeRaykoStream() {
     // 5. Navigation (Menu)
     document.getElementById("homeNav")?.addEventListener("click", ev => { ev.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}); });
     document.getElementById("catalogNav")?.addEventListener("click", ev => { ev.preventDefault(); document.getElementById("catalog").scrollIntoView({ behavior: "smooth" }); });
-    document.getElementById("liveNav")?.addEventListener("click", ev => { ev.preventDefault(); document.getElementById("live").scrollIntoView({ behavior: "smooth" }); });
+    document.getElementById("liveNav")?.addEventListener("click", ev => { ev.preventDefault(); location.href = "/direct"; });
 
     DOM.closePlayerButton?.addEventListener("click", closePlayer);
     document.getElementById("backToCatalog")?.addEventListener("click", showCatalog);
