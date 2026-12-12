@@ -372,6 +372,7 @@ window.RaykoUI = (() => {
         root.addEventListener("keydown", e => {
             if (e.target.tagName === "INPUT" && e.target !== vol) return;
             const k = e.key.toLowerCase();
+            e.stopPropagation(); // évite que le gestionnaire global rejoue la même touche
             if (e.code === "Space" || k === "k") { e.preventDefault(); toggle(); }
             else if (k === "arrowright" || k === "l") { e.preventDefault(); seekBy(k === "l" ? 10 : 5); }
             else if (k === "arrowleft" || k === "j") { e.preventDefault(); seekBy(k === "j" ? -10 : -5); }

@@ -451,9 +451,7 @@ function startResumeTick() {
 
         const isEpisode = getMediaType(sheet) === "tv" && STATE.currentSeason && STATE.currentEpisode;
 
-        const poster = isEpisode
-            ? (STATE.currentEpisodes.find(e => Number(e.episode) === Number(STATE.currentEpisode))?._stillUrl || getMediaPoster(sheet))
-            : getMediaPoster(sheet);
+        const poster = getMediaPoster(sheet);
 
         const key = makeResumeKey(mediaId, isEpisode ? "tv" : "movie");
         STATE.activeResumeKey = key;
@@ -1794,6 +1792,7 @@ function setupKeyboardControls() {
     document.addEventListener("keydown", ev => {
         const t = ev.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
         const p = STATE.player; if (!p || !DOM.playerSection || DOM.playerSection.hidden) return;
+        if (t && t.closest && t.closest(".ry-player")) return;
         if (ev.key.toLowerCase() === "f") { ev.preventDefault(); p.isFullscreen ? (p.isFullscreen() ? p.exitFullscreen() : p.requestFullscreen()) : null; return; }
         if (ev.key === "ArrowRight") { ev.preventDefault(); p.currentTime(Math.min(p.duration() || Infinity, p.currentTime() + CONFIG.SEEK_SECONDS)); return; }
         if (ev.key === "ArrowLeft") { ev.preventDefault(); p.currentTime(Math.max(0, p.currentTime() - CONFIG.SEEK_SECONDS)); return; }
