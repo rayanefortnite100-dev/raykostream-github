@@ -1,444 +1,265 @@
-/* =========================================================
-   RAYKO PLAYER CUSTOM — LECTEUR STYLE NETFLIX
-   ========================================================= */
-
 "use strict";
+/* Rayko Player : lecteur de style YouTube autour d'un <video> natif */
+window.RaykoUI = (() => {
+    const I = {
+        play: "<svg viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>",
+        pause: "<svg viewBox='0 0 24 24'><path d='M6 5h4v14H6zM14 5h4v14h-4z'/></svg>",
+        replay: "<svg viewBox='0 0 24 24'><path d='M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z'/></svg>",
+        back: "<svg viewBox='0 0 24 24'><path d='M11.99 5V1l-5 5 5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6h-2c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z'/><text x='12' y='16' font-size='7' text-anchor='middle' font-weight='700'>10</text></svg>",
+        fwd: "<svg viewBox='0 0 24 24'><path d='M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z'/><text x='12' y='16' font-size='7' text-anchor='middle' font-weight='700'>10</text></svg>",
+        vol: "<svg viewBox='0 0 24 24'><path d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1c2.9.9 5 3.5 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z'/></svg>",
+        mute: "<svg viewBox='0 0 24 24'><path d='M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.4 2.4c.1-.2.1-.4.1-.6zM19 12c0 .9-.2 1.8-.5 2.600l1.500 1.500A8.800 8.800 0 0 0 21 12c0-4.300-3-7.900-7-8.800v2.100c2.900.9 5 3.500 5 6.700zM4.300 3L3 4.300 7.700 9H3v6h4l5 5v-6.700l4.300 4.300c-.7.5-1.400.9-2.300 1.200v2.100c1.400-.3 2.600-1 3.700-1.800l2 2 1.300-1.300L4.300 3zM12 4L9.900 6.100 12 8.200V4z'/></svg>",
+        fs: "<svg viewBox='0 0 24 24'><path d='M7 14H5v5h5v-2H7v-3zM5 10h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z'/></svg>",
+        fsx: "<svg viewBox='0 0 24 24'><path d='M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z'/></svg>",
+        pip: "<svg viewBox='0 0 24 24'><path d='M19 7h-8v6h8V7zm2-4H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H3V5h18v14z'/></svg>",
+        gear: "<svg viewBox='0 0 24 24'><path d='M19.4 13a7.800 7.800 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.300 7.300 0 0 0-1.700-1L15 3h-4l-.4 2.900c-.6.3-1.200.6-1.700 1l-2.500-1-2 3.500L6.600 11a7.800 7.800 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1c.5.4 1.100.7 1.700 1L11 21h4l.4-2.900c.6-.3 1.200-.6 1.700-1l2.500 1 2-3.500L19.400 13zM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'/></svg>"
+    };
+    const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
-const RaykoPlayer = (() => {
-    const instances = new WeakMap();
-
-    class RaykoPlayer {
-        constructor(videoEl, options = {}) {
-            this.video = videoEl;
-            this.options = options;
-            this._handlers = {};
-            this._fullscreen = false;
-            this._duration = 0;
-            this._ready = false;
-            this._hideTimer = null;
-            this._wrap = null;
-            this._controls = null;
-            this._bar = null;
-            this._playBtn = null;
-            this._progress = null;
-            this._fill = null;
-            this._buffer = null;
-            this._timeCur = null;
-            this._timeDur = null;
-            this._volume = null;
-            this._volFill = null;
-            this._fsBtn = null;
-            this._title = null;
-            this._message = null;
-            this._nextBtn = null;
-            this._loading = null;
-
-            this._buildUI();
-            this._bindVideo();
-            this._bindControls();
-            this._bindUI();
-
-            instances.set(this, { video: this.video });
-        }
-
-        /* ---------- UI ---------- */
-        _buildUI() {
-            const video = this.video;
-            const wrap = document.createElement("div");
-            wrap.className = "rayko-player-wrap";
-
-            const controls = document.createElement("div");
-            controls.className = "rayko-controls";
-
-            const playBtn = document.createElement("button");
-            playBtn.type = "button";
-            playBtn.className = "rayko-play-btn";
-            playBtn.innerHTML = "<span style='display:inline-block;transform:translateX(4px)'><svg viewBox='0 0 24 24' width='26' height='26' fill='#fff'><path d='M8 5v14l11.7-7z'/></svg></span>";
-            playBtn.setAttribute("aria-label", "Lecture / pause");
-
-            const loading = document.createElement("div");
-            loading.className = "rayko-loading";
-
-            const title = document.createElement("div");
-            title.className = "rayko-title";
-            title.textContent = "";
-
-            const message = document.createElement("div");
-            message.className = "rayko-message";
-            message.textContent = "";
-
-            const bar = document.createElement("div");
-            bar.className = "rayko-control-bar";
-
-            const prevBtn = document.createElement("button");
-            prevBtn.type = "button";
-            prevBtn.className = "rayko-ctrl";
-            prevBtn.setAttribute("aria-label", "Précédent 10s");
-            prevBtn.innerHTML = "<svg viewBox='0 0 24 24'><path d='M6 18l8.5-6L6 6v12z' fill='#fff'/></svg>";
-
-            const playPauseBtn = document.createElement("button");
-            playPauseBtn.type = "button";
-            playPauseBtn.className = "rayko-ctrl";
-            playPauseBtn.setAttribute("aria-label", "Lecture / pause");
-            playPauseBtn.innerHTML = "<svg viewBox='0 0 24 24'><path d='M8 5v14l11.7-7zM19 5v14h2V5z' fill='#fff'/></svg>";
-
-            const progress = document.createElement("div");
-            progress.className = "rayko-progress";
-            const buffer = document.createElement("div");
-            buffer.className = "rayko-progress-buffer";
-            const fill = document.createElement("div");
-            fill.className = "rayko-progress-fill";
-            progress.appendChild(buffer);
-            progress.appendChild(fill);
-
-            const timeCur = document.createElement("span");
-            timeCur.className = "rayko-time";
-            timeCur.textContent = "0:00";
-            const timeDur = document.createElement("span");
-            timeDur.className = "rayko-time";
-            timeDur.textContent = "0:00";
-
-            const volume = document.createElement("div");
-            volume.className = "rayko-volume";
-            const volFill = document.createElement("div");
-            volFill.className = "rayko-volume-fill";
-            volFill.style.width = "100%";
-            volume.appendChild(volFill);
-
-            const muteBtn = document.createElement("button");
-            muteBtn.type = "button";
-            muteBtn.className = "rayko-ctrl";
-            muteBtn.setAttribute("aria-label", "Son");
-            muteBtn.innerHTML = "<svg viewBox='0 0 24 24'><path d='M3 9v6h4l5 5V4L7 9H3zM13 5V3c0-1.1 0.9-2 2-2h6c1.1 0 2 0.9 2 2v6c0 1.1-0.9 2-2 2h-6c-1.1 0-2-0.9-2-2V5z' fill='#fff'/></svg>";
-
-            const fsBtn = document.createElement("button");
-            fsBtn.type = "button";
-            fsBtn.className = "rayko-ctrl rayko-fullscreen";
-            fsBtn.setAttribute("aria-label", "Plein écran");
-            fsBtn.innerHTML = "<svg viewBox='0 0 24 24'><path d='M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12.7-6.9L13.1 2c-0.39-0.39-1.02-0.39-1.41 0l-2.32 2.32c-0.39 0.39-0.39 1.02 0 1.41l1.8 1.8c0.39 0.39 1.02 0.39 1.41 0l1.8-1.8c0.39-0.39 0.39-1.02 0-1.41zM19 15l-1.8-1.8c-0.39-0.39-1.02-0.39-1.41 0l-1.8 1.8c0.39 0.39 1.02 0.39 1.41 0L19 14c0.39-0.39 0.39-1.02 0-1.41z' fill='#fff'/></svg>";
-
-            const nextBtn = document.createElement("button");
-            nextBtn.type = "button";
-            nextBtn.className = "rayko-next";
-            nextBtn.style.display = "none";
-            nextBtn.innerHTML = "<svg viewBox='0 0 24 24'><path d='M16 5l4.5-6L6 11v12l11.7-7z' fill='#fff'/></svg><span>Épisode suivant</span>";
-            nextBtn.setAttribute("aria-label", "Épisode suivant");
-
-            bar.appendChild(prevBtn);
-            bar.appendChild(playPauseBtn);
-            bar.appendChild(progress);
-            bar.appendChild(timeCur);
-            bar.appendChild(timeDur);
-            bar.appendChild(volume);
-            bar.appendChild(muteBtn);
-            bar.appendChild(fsBtn);
-
-            controls.appendChild(playBtn);
-            controls.appendChild(loading);
-            controls.appendChild(title);
-            controls.appendChild(message);
-            controls.appendChild(bar);
-            controls.appendChild(nextBtn);
-
-            wrap.appendChild(video);
-            wrap.appendChild(controls);
-
-            if (video.parentNode) {
-                video.parentNode.insertBefore(wrap, video);
-                wrap.appendChild(video);
-            } else {
-                document.body.appendChild(wrap);
-            }
-
-            this._wrap = wrap;
-            this._controls = controls;
-            this._bar = bar;
-            this._playBtn = playBtn;
-            this._loading = loading;
-            this._title = title;
-            this._message = message;
-            this._progress = progress;
-            this._fill = fill;
-            this._buffer = buffer;
-            this._timeCur = timeCur;
-            this._timeDur = timeDur;
-            this._volume = volume;
-            this._volFill = volFill;
-            this._fsBtn = fsBtn;
-            this._nextBtn = nextBtn;
-            this._playPauseBtn = playPauseBtn;
-        }
-
-        _bindVideo() {
-            const v = this.video;
-            const emit = (type, detail) => {
-                const ev = new CustomEvent(type, { detail, bubbles: false });
-                v.dispatchEvent(ev);
-                this._emit(type, detail);
-            };
-
-            v.addEventListener("play", () => emit("play"));
-            v.addEventListener("pause", () => emit("pause"));
-            v.addEventListener("loadedmetadata", () => {
-                this._duration = v.duration || 0;
-                this._ready = true;
-                this._timeDur.textContent = this._format(this._duration);
-                this._hideLoading();
-                this._setPlayBtnState();
-                emit("loadedmetadata");
-            });
-            v.addEventListener("loadeddata", () => this._hideLoading());
-            v.addEventListener("canplay", () => this._hideLoading());
-            v.addEventListener("waiting", () => this._showLoading());
-            v.addEventListener("timeupdate", () => {
-                this._fill.style.width = (v.currentTime / (v.duration || 1)) * 100 + "%";
-                this._timeCur.textContent = this._format(v.currentTime);
-                const buffered = v.buffered;
-                if (buffered && buffered.length) {
-                    const end = buffered.end(buffered.length - 1);
-                    this._buffer.style.width = (end / (v.duration || 1)) * 100 + "%";
-                }
-                emit("timeupdate", { currentTime: v.currentTime, duration: v.duration });
-            });
-            v.addEventListener("ended", () => {
-                this._setPlayBtnState();
-                this._nextBtn.style.display = "flex";
-                emit("ended");
-            });
-            v.addEventListener("error", () => emit("error", v.error));
-            v.addEventListener("volumechange", () => {
-                this._volFill.style.width = (v.volume * 100) + "%";
-            });
-            v.addEventListener("fullscreenchange", () => {
-                this._fullscreen = !!document.fullscreenElement;
-                this._controls.classList.toggle("show", this._fullscreen);
-            });
-            v.addEventListener("webkitfullscreenchange", () => {
-                this._fullscreen = !!document.webkitFullscreenElement;
-                this._controls.classList.toggle("show", this._fullscreen);
-            });
-        }
-
-        _bindControls() {
-            const v = this.video;
-            const togglePlay = () => v.paused ? v.play() : v.pause();
-
-            this._playBtn.addEventListener("click", togglePlay);
-            this._playPauseBtn.addEventListener("click", togglePlay);
-            v.addEventListener("click", togglePlay);
-
-            this._playBtn.addEventListener("mouseenter", () => this._showControls());
-            this._controls.addEventListener("mouseenter", () => this._showControls());
-            this._controls.addEventListener("mousemove", () => this._showControls());
-            this._controls.addEventListener("mouseleave", () => this._hideControls());
-            this._controls.addEventListener("touchstart", () => this._showControls(), { passive: true });
-
-            // Progress bar seek
-            let dragging = false;
-            const startDrag = (e) => { dragging = true; this._seekFromEvent(e); };
-            const moveDrag = (e) => { if (dragging) this._seekFromEvent(e); };
-            const endDrag = () => { dragging = false; };
-            this._progress.addEventListener("mousedown", startDrag);
-            this._progress.addEventListener("touchstart", (e) => startDrag(e.touches[0]), { passive: false });
-            window.addEventListener("mousemove", moveDrag);
-            window.addEventListener("touchmove", (e) => { if (dragging) moveDrag(e.touches[0]); }, { passive: false });
-            window.addEventListener("mouseup", endDrag);
-            window.addEventListener("touchend", endDrag);
-
-            this._progress.addEventListener("click", (e) => this._seekFromEvent(e));
-
-            this._volume.addEventListener("mousedown", (e) => {
-                const rect = this._volume.getBoundingClientRect();
-                v.volume = (e.clientX - rect.left) / rect.width;
-            });
-
-            this._fsBtn.addEventListener("click", () => this.toggleFullscreen());
-            this._nextBtn.addEventListener("click", (e) => {
-                e.stopPropagation();
-                this._emit("nextepisode");
-            });
-        }
-
-        _bindUI() {
-            // masquer auto les contrôles après inactivité si pas en pause
-            const resetHide = () => {
-                clearTimeout(this._hideTimer);
-                if (!this.video.paused && !this._fullscreen) {
-                    this._hideTimer = setTimeout(() => this._controls.classList.remove("show"), 3000);
-                } else {
-                    this._controls.classList.add("show");
-                }
-            };
-            this.video.addEventListener("play", resetHide);
-            this.video.addEventListener("pause", () => {
-                clearTimeout(this._hideTimer);
-                this._controls.classList.add("show");
-            });
-            this.video.addEventListener("mousemove", resetHide);
-        }
-
-        _seekFromEvent(e) {
-            const v = this.video;
-            const rect = this._progress.getBoundingClientRect();
-            const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-            v.currentTime = x * (v.duration || 0);
-        }
-
-        _showControls() {
-            this._controls.classList.add("show");
-            clearTimeout(this._hideTimer);
-            if (!this.video.paused && !this._fullscreen) {
-                this._hideTimer = setTimeout(() => this._controls.classList.remove("show"), 3000);
-            }
-        }
-
-        _hideControls() {
-            this._controls.classList.remove("show");
-        }
-
-        _showLoading() { this._loading.style.display = "block"; }
-        _hideLoading() { this._loading.style.display = "none"; }
-
-        _setPlayBtnState() {
-            const p = this.video.paused;
-            this._playBtn.classList.toggle("hidden", !p);
-            this._playBtn.style.display = p ? "flex" : "none";
-            const icon = this._playPauseBtn.querySelector("svg path");
-            if (icon) {
-                icon.setAttribute("d", p ? "M8 5v14l11.7-7zM19 5v14h2V5z" : "M6 19h4v5H6v-5zm8-5H8v5h4v-5z");
-            }
-        }
-
-        _format(s) {
-            const sec = Math.max(0, Math.floor(Number(s) || 0));
-            const h = Math.floor(sec / 3600);
-            const m = Math.floor((sec % 3600) / 60);
-            const r = sec % 60;
-            const pad = n => String(n).padStart(2, "0");
-            return h ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
-        }
-
-        /* ---------- API ---------- */
-        on(type, handler) {
-            (this._handlers[type] = this._handlers[type] || []).push(handler);
-            return this;
-        }
-
-        off(type, handler) {
-            if (!this._handlers[type]) return this;
-            this._handlers[type] = this._handlers[type].filter(h => h !== handler);
-            return this;
-        }
-
-        once(type, handler) {
-            const onceHandler = (detail) => {
-                this.off(type, onceHandler);
-                handler(detail);
-            };
-            this.on(type, onceHandler);
-            return this;
-        }
-
-        _emit(type, detail) {
-            (this._handlers[type] || []).forEach(h => {
-                try { h(detail); } catch (_) {}
-            });
-        }
-
-        el() { return this.video; }
-
-        play() { return this.video.play(); }
-        pause() { this.video.pause(); }
-        get paused() { return this.video.paused; }
-        get playing() { return !this.video.paused; }
-
-        get currentTime() { return this.video.currentTime; }
-        set currentTime(v) { this.video.currentTime = v; }
-
-        get duration() { return this.video.duration || 0; }
-
-        get readyState() {
-            return this.video.readyState >= 1 ? 1 : 0;
-        }
-
-        get volume() { return this.video.volume; }
-        set volume(v) { this.video.volume = v; }
-
-        get muted() { return this.video.muted; }
-        set muted(v) { this.video.muted = v; }
-
-        src(obj) {
-            const v = this.video;
-            const src = obj && obj.src ? obj.src : obj;
-            const type = obj && obj.type ? obj.type : "";
-            v.src = src;
-            if (type) {
-                // On recrée un source élément pour forcer le type
-                const existing = v.querySelector("source");
-                if (existing) existing.remove();
-                const s = document.createElement("source");
-                s.src = src;
-                s.type = type;
-                v.appendChild(s);
-            }
-            v.load();
-            this._showLoading();
-            this._setPlayBtnState();
-            this._title.textContent = "";
-            return this;
-        }
-
-        setTitle(t) { this._title.textContent = t || ""; return this; }
-
-        message(t, show = true) {
-            this._message.textContent = t || "";
-            this._message.classList.toggle("show", show && !!t);
-            return this;
-        }
-
-        reset() {
-            try { this.video.pause(); } catch (_) {}
-            this.video.src = "";
-            this.video.load();
-            this._fill.style.width = "0%";
-            this._buffer.style.width = "0%";
-            this._timeCur.textContent = "0:00";
-            this._timeDur.textContent = "0:00";
-            this._duration = 0;
-            this._ready = false;
-            this._setPlayBtnState();
-            this._nextBtn.style.display = "none";
-            this._message.textContent = "";
-            this._hideLoading();
-        }
-
-        toggleFullscreen() {
-            const el = this._wrap;
-            if (!document.fullscreenElement) {
-                el.requestFullscreen?.().catch(() => {});
-            } else {
-                document.exitFullscreen?.();
-            }
-        }
-
-        get isFullscreen() { return !!document.fullscreenElement; }
-        requestFullscreen() { return this._wrap.requestFullscreen?.(); }
-        exitFullscreen() { return document.exitFullscreen?.(); }
-
-        showNext(show) {
-            this._nextBtn.style.display = show ? "flex" : "none";
-            this._nextBtn.classList.toggle("visible", !!show);
-        }
-
-        destroy() {
-            this.reset();
-            if (this._wrap && this._wrap.parentNode) {
-                this._wrap.parentNode.replaceChild(this.video, this._wrap);
-            }
-        }
+    function fmt(s) {
+        if (!isFinite(s) || s < 0) s = 0;
+        s = Math.floor(s);
+        const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+        const p = n => String(n).padStart(2, "0");
+        return h ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
+    }
+    function el(tag, cls, html) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (html != null) e.innerHTML = html;
+        return e;
+    }
+    function btn(cls, icon, label) {
+        const b = el("button", "ry-btn " + cls, icon);
+        b.type = "button";
+        b.setAttribute("aria-label", label);
+        b.title = label;
+        return b;
     }
 
-    return RaykoPlayer;
-})();
+    function attach(video) {
+        if (video._ryRoot) return video._ryRoot;
+        video.removeAttribute("controls");
+        video.controls = false;
+        video.setAttribute("playsinline", "");
+        video.disableRemotePlayback = true;
 
-window.RaykoPlayer = RaykoPlayer;
+        const root = el("div", "ry-player ry-paused");
+        root.tabIndex = 0;
+        video._ryRoot = root;
+        video.parentNode.insertBefore(root, video);
+        root.appendChild(video);
+        video.classList.add("ry-video");
+
+        const title = el("div", "ry-title");
+        const spinner = el("div", "ry-spinner");
+        const bigPlay = el("button", "ry-bigplay", I.play);
+        bigPlay.type = "button";
+        bigPlay.setAttribute("aria-label", "Lecture");
+        const toast = el("div", "ry-toast");
+
+        const controls = el("div", "ry-controls");
+        const progress = el("div", "ry-progress");
+        const buf = el("div", "ry-buf");
+        const fill = el("div", "ry-fill");
+        const knob = el("div", "ry-knob");
+        const tip = el("div", "ry-tip", "0:00");
+        progress.append(buf, fill, knob, tip);
+
+        const row = el("div", "ry-row");
+        const bPlay = btn("ry-play", I.play, "Lecture (espace)");
+        const bBack = btn("", I.back, "Reculer de 10 s");
+        const bFwd = btn("", I.fwd, "Avancer de 10 s");
+        const bMute = btn("ry-mute", I.vol, "Son (m)");
+        const vol = el("input", "ry-vol");
+        vol.type = "range"; vol.min = 0; vol.max = 1; vol.step = 0.02; vol.value = 1;
+        vol.setAttribute("aria-label", "Volume");
+        const time = el("div", "ry-time", "0:00 / 0:00");
+        const spacer = el("div", "ry-spacer");
+        const bSpeed = btn("ry-speed", I.gear, "Vitesse");
+        const menu = el("div", "ry-menu");
+        RATES.forEach(r => {
+            const o = el("button", "ry-opt", r === 1 ? "Normale" : r + "x");
+            o.type = "button"; o.dataset.rate = r;
+            menu.appendChild(o);
+        });
+        const bPip = btn("ry-pip", I.pip, "Picture-in-picture");
+        const bFs = btn("ry-fs", I.fs, "Plein écran (f)");
+        if (!document.pictureInPictureEnabled) bPip.style.display = "none";
+        const speedWrap = el("div", "ry-speedwrap");
+        speedWrap.append(menu, bSpeed);
+        row.append(bPlay, bBack, bFwd, bMute, vol, time, spacer, speedWrap, bPip, bFs);
+        controls.append(progress, row);
+        root.append(title, spinner, bigPlay, toast, controls);
+
+        let hideT = null, dragging = false, toastT = null;
+        const dur = () => (isFinite(video.duration) ? video.duration : 0);
+
+        function showUI() {
+            root.classList.add("ry-ui");
+            clearTimeout(hideT);
+            if (!video.paused && !dragging) {
+                hideT = setTimeout(() => { root.classList.remove("ry-ui"); menu.classList.remove("open"); }, 2800);
+            }
+        }
+        function flash(text) {
+            toast.textContent = text;
+            toast.classList.add("show");
+            clearTimeout(toastT);
+            toastT = setTimeout(() => toast.classList.remove("show"), 700);
+        }
+        function toggle() {
+            if (video.paused || video.ended) video.play().catch(() => {});
+            else video.pause();
+        }
+        function seekBy(d) {
+            video.currentTime = Math.max(0, Math.min(dur() || Infinity, video.currentTime + d));
+            flash((d > 0 ? "+" : "") + d + " s");
+        }
+        function fsActive() { return document.fullscreenElement === root || document.webkitFullscreenElement === root; }
+        function toggleFs() {
+            if (fsActive()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+            else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+            else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        }
+        function updateVol() {
+            const m = video.muted || video.volume === 0;
+            bMute.innerHTML = m ? I.mute : I.vol;
+            vol.value = m ? 0 : video.volume;
+            vol.style.setProperty("--v", (m ? 0 : video.volume) * 100 + "%");
+        }
+        function updateTime() {
+            const d = dur();
+            const pct = d ? (video.currentTime / d) * 100 : 0;
+            fill.style.width = pct + "%";
+            knob.style.left = pct + "%";
+            time.textContent = fmt(video.currentTime) + " / " + fmt(d);
+            if (video.buffered.length) {
+                let end = 0;
+                for (let i = 0; i < video.buffered.length; i++) {
+                    if (video.buffered.start(i) <= video.currentTime + 0.5) end = Math.max(end, video.buffered.end(i));
+                }
+                buf.style.width = d ? (end / d) * 100 + "%" : "0%";
+            }
+        }
+        function updatePlay() {
+            const ended = video.ended;
+            const paused = video.paused;
+            root.classList.toggle("ry-paused", paused);
+            const ic = ended ? I.replay : paused ? I.play : I.pause;
+            bPlay.innerHTML = ic;
+            bigPlay.innerHTML = ended ? I.replay : I.play;
+            showUI();
+        }
+
+        video.addEventListener("play", updatePlay);
+        video.addEventListener("pause", updatePlay);
+        video.addEventListener("ended", updatePlay);
+        video.addEventListener("timeupdate", updateTime);
+        video.addEventListener("progress", updateTime);
+        video.addEventListener("loadedmetadata", updateTime);
+        video.addEventListener("durationchange", updateTime);
+        video.addEventListener("volumechange", updateVol);
+        video.addEventListener("waiting", () => root.classList.add("ry-loading"));
+        video.addEventListener("seeking", () => root.classList.add("ry-loading"));
+        ["playing", "canplay", "seeked", "loadeddata"].forEach(e =>
+            video.addEventListener(e, () => root.classList.remove("ry-loading")));
+        video.addEventListener("loadstart", () => root.classList.add("ry-loading"));
+        video.addEventListener("error", () => root.classList.remove("ry-loading"));
+        video.addEventListener("emptied", updateTime);
+
+        // clic : lecture/pause ; double clic : plein écran
+        let clickT = null;
+        video.addEventListener("click", () => {
+            if (clickT) { clearTimeout(clickT); clickT = null; toggleFs(); return; }
+            clickT = setTimeout(() => { clickT = null; toggle(); }, 220);
+        });
+        bigPlay.addEventListener("click", toggle);
+        bPlay.addEventListener("click", toggle);
+        bBack.addEventListener("click", () => seekBy(-10));
+        bFwd.addEventListener("click", () => seekBy(10));
+        bFs.addEventListener("click", toggleFs);
+        bPip.addEventListener("click", () => {
+            if (document.pictureInPictureElement) document.exitPictureInPicture();
+            else video.requestPictureInPicture?.().catch(() => {});
+        });
+        bMute.addEventListener("click", () => { video.muted = !video.muted; if (!video.muted && video.volume === 0) video.volume = 0.5; });
+        vol.addEventListener("input", () => { video.muted = false; video.volume = Number(vol.value); });
+        bSpeed.addEventListener("click", () => menu.classList.toggle("open"));
+        menu.addEventListener("click", e => {
+            const o = e.target.closest(".ry-opt"); if (!o) return;
+            video.playbackRate = Number(o.dataset.rate);
+            menu.classList.remove("open");
+            flash(o.textContent);
+        });
+        video.addEventListener("ratechange", () => {
+            menu.querySelectorAll(".ry-opt").forEach(o => o.classList.toggle("active", Number(o.dataset.rate) === video.playbackRate));
+        });
+        document.addEventListener("fullscreenchange", () => {
+            const a = fsActive();
+            root.classList.toggle("ry-fullscreen", a);
+            bFs.innerHTML = a ? I.fsx : I.fs;
+        });
+
+        // barre de progression : clic, glisser, aperçu du temps au survol
+        function ratio(e) {
+            const r = progress.getBoundingClientRect();
+            const x = (e.touches ? e.touches[0].clientX : e.clientX);
+            return Math.max(0, Math.min(1, (x - r.left) / r.width));
+        }
+        function scrub(e) {
+            const d = dur(); if (!d) return;
+            const p = ratio(e);
+            video.currentTime = p * d;
+            fill.style.width = p * 100 + "%";
+            knob.style.left = p * 100 + "%";
+        }
+        progress.addEventListener("pointerdown", e => {
+            dragging = true; progress.setPointerCapture(e.pointerId);
+            root.classList.add("ry-scrub"); scrub(e);
+        });
+        progress.addEventListener("pointermove", e => {
+            const d = dur(); const p = ratio(e);
+            tip.textContent = fmt(p * d);
+            const w = progress.clientWidth, tw = tip.offsetWidth;
+            tip.style.left = Math.max(tw / 2, Math.min(w - tw / 2, p * w)) + "px";
+            if (dragging) scrub(e);
+        });
+        const endDrag = e => {
+            if (!dragging) return;
+            dragging = false; root.classList.remove("ry-scrub"); showUI();
+        };
+        progress.addEventListener("pointerup", endDrag);
+        progress.addEventListener("pointercancel", endDrag);
+
+        root.addEventListener("mousemove", showUI);
+        root.addEventListener("touchstart", showUI, { passive: true });
+        root.addEventListener("mouseleave", () => { if (!video.paused) { clearTimeout(hideT); hideT = setTimeout(() => root.classList.remove("ry-ui"), 600); } });
+
+        // raccourcis (actifs quand le lecteur a le focus ou la souris dessus)
+        root.addEventListener("keydown", e => {
+            if (e.target.tagName === "INPUT" && e.target !== vol) return;
+            const k = e.key.toLowerCase();
+            if (e.code === "Space" || k === "k") { e.preventDefault(); toggle(); }
+            else if (k === "arrowright" || k === "l") { e.preventDefault(); seekBy(k === "l" ? 10 : 5); }
+            else if (k === "arrowleft" || k === "j") { e.preventDefault(); seekBy(k === "j" ? -10 : -5); }
+            else if (k === "arrowup") { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); video.muted = false; flash(Math.round(video.volume * 100) + "%"); }
+            else if (k === "arrowdown") { e.preventDefault(); video.volume = Math.max(0, video.volume - 0.05); flash(Math.round(video.volume * 100) + "%"); }
+            else if (k === "m") { video.muted = !video.muted; }
+            else if (k === "f") { e.preventDefault(); toggleFs(); }
+            else if (/^[0-9]$/.test(k) && dur()) { video.currentTime = dur() * Number(k) / 10; }
+            showUI();
+        });
+
+        updateVol(); updatePlay(); updateTime();
+        root.classList.add("ry-ui");
+
+        root._ry = {
+            setTitle(t) { title.textContent = t || ""; },
+            toggleFs, fsActive
+        };
+        return root;
+    }
+    return { attach };
+})();
