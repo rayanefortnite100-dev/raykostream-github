@@ -255,6 +255,7 @@ window.RaykoUI = (() => {
 
         // ---------- panneau paramètres ----------
         let page = "main";
+        let langs = [];            // [{label, active, onSelect}]
         function item(label, value, onclick, active) {
             const o = el("button", "ry-opt" + (active ? " active" : ""));
             o.type = "button";
@@ -270,10 +271,18 @@ window.RaykoUI = (() => {
         function renderMenu() {
             menu.textContent = "";
             if (page === "main") {
+                const act = langs.find(l => l.active);
+                if (langs.length) menu.appendChild(item("Langue", act ? act.label : "", () => { page = "lang"; renderMenu(); }));
                 menu.append(
                     item("Vitesse", video.playbackRate === 1 ? "Normale" : video.playbackRate + "x", () => { page = "speed"; renderMenu(); }),
                     item("Sous-titres", current ? tlabel(current) : "Désactivés", () => { page = "subs"; renderMenu(); })
                 );
+            } else if (page === "lang") {
+                menu.appendChild(header("Langue"));
+                langs.forEach(l => menu.appendChild(item(l.label, null, () => {
+                    menu.classList.remove("open"); page = "main";
+                    if (!l.active) l.onSelect();
+                }, l.active)));
             } else if (page === "speed") {
                 menu.appendChild(header("Vitesse"));
                 RATES.forEach(r => menu.appendChild(item(r === 1 ? "Normale" : r + "x", null, () => {
@@ -383,6 +392,7 @@ window.RaykoUI = (() => {
                 bNext.querySelector("span").textContent = label || "";
                 bNext.title = label || "";
             },
+            setLanguages(list) { langs = list || []; if (menu.classList.contains("open")) renderMenu(); },
             resetSubs() {
                 extra.forEach(t => t.remove()); extra = []; current = null; subBox.textContent = "";
             },

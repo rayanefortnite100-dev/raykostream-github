@@ -1491,10 +1491,47 @@ function applySubtitles(response) {
     if (subs.length) ui._ry.setSubtitles(subs);
 }
 
-function setPlayerSource(url) {
+function sourceLabel(src, i) {
+    const raw = typeof src === "string" ? "" : (src.name || src.label || src.lang || "");
+    const label = String(raw).replace(/^\s*pulse\s*\|\s*/i, "").trim();
+    return label || `Version ${i + 1}`;
+}
+
+function collectSources(list) {
+    const arr = Array.isArray(list) ? list : [];
+    const seen = new Set(), out = [];
+    arr.forEach(i => {
+        const u = typeof i === "string" ? i : i?.stream_url || i?.url;
+        if (!u || !isAuthorizedMediaUrl(u) || seen.has(u)) return;
+        seen.add(u); out.push({ url: u, label: sourceLabel(i, out.length) });
+    });
+    return out;
+}
+
+function updateLanguageMenu(sources, currentUrl) {
+    const ui = DOM.video && DOM.video._ryRoot;
+    if (!ui || !ui._ry) return;
+    STATE.sources = sources || [];
+    STATE.currentSourceUrl = currentUrl || "";
+    const items = STATE.sources.map(s => ({
+        label: s.label,
+        active: s.url === STATE.currentSourceUrl,
+        onSelect: () => {
+            const v = DOM.video; const t = v.currentTime || 0; const wasPlaying = !v.paused;
+            setPlayerSource(s.url, { resumeAt: t, keepSources: true, autoplay: wasPlaying });
+            updateLanguageMenu(STATE.sources, s.url);
+        }
+    }));
+    ui._ry.setLanguages(items.length > 1 ? items : []);
+}
+
+function setPlayerSource(url, opts = {}) {
     const player = initializePlayer();
     if (!player) return;
-    try { DOM.video._ryRoot?._ry?.resetSubs(); DOM.video._ryRoot?._ry?.setNext(null); } catch (_) {}
+    const resumeAt = opts.resumeAt || 0;
+    const autoplay = opts.autoplay !== false;
+    if (!opts.keepSources) { STATE.sources = []; STATE.currentSourceUrl = url; try { DOM.video._ryRoot?._ry?.setLanguages([]); } catch (_) {} }
+    try { DOM.video._ryRoot?._ry?.resetSubs(); if (!opts.keepSources) DOM.video._ryRoot?._ry?.setNext(null); } catch (_) {}
     if (!isAuthorizedMediaUrl(url)) { if (DOM.playerMessage) DOM.playerMessage.textContent = "Source non autorisée."; return; }
 
     if (STATE.hls) { try { STATE.hls.destroy(); } catch(_) {} STATE.hls = null; }
@@ -1506,11 +1543,13 @@ function setPlayerSource(url) {
         hls.loadSource(url);
         hls.attachMedia(DOM.video);
         hls.on(Hls.Events.MANIFEST_PARSED, function() {
-            player.play().catch(() => {});
+            if (resumeAt) DOM.video.currentTime = resumeAt;
+            if (autoplay) player.play().catch(() => {});
         });
     } else {
         player.src({ src: url, type: isHLS ? "application/x-mpegURL" : "video/mp4" });
-        player.play().catch(() => { if (DOM.playerMessage) DOM.playerMessage.textContent = "Clique sur Lecture."; });
+        if (resumeAt) DOM.video.addEventListener("loadedmetadata", () => { DOM.video.currentTime = resumeAt; }, { once: true });
+        if (autoplay) player.play().catch(() => { if (DOM.playerMessage) DOM.playerMessage.textContent = "Clique sur Lecture."; });
     }
     if (DOM.playerMessage) DOM.playerMessage.textContent = "";
 }
@@ -1647,7 +1686,10 @@ async function playMovie(sheet, options = {}) {
     try {
         const urls = Array.isArray(sheet.urls) ? sheet.urls : [];
         const src = urls.find(i => { const u = typeof i === "string" ? i : i?.url; return u && isAuthorizedMediaUrl(u); });
-        if (src) { setPlayerSource(typeof src === "string" ? src : src.url); return; }
+        if (src) {
+            const first = typeof src === "string" ? src : src.url;
+            setPlayerSource(first); updateLanguageMenu(collectSources(urls), first); return;
+        }
         if (DOM.playerMessage) DOM.playerMessage.textContent = "Aucune source.";
     } catch { if (DOM.playerMessage) DOM.playerMessage.textContent = "Erreur."; }
 }
@@ -1664,7 +1706,9 @@ async function playEpisode(seasonNumber, episodeNumber, options = {}) {
         const r = await apiRequest(CONFIG.ENDPOINTS.EPISODE(id, seasonNumber, episodeNumber));
         if (requestId !== STATE.episodeRequestId) return;
         const url = getStreamUrl(r); if (!url) throw new Error("Aucune source.");
-        setPlayerSource(url); applySubtitles(r); renderEpisodeNavigation();
+        setPlayerSource(url); applySubtitles(r);
+        { const d = getData(r) || {}; updateLanguageMenu(collectSources([...(Array.isArray(d.sources) ? d.sources : []), ...(Array.isArray(d.items?.sources) ? d.items.sources : []), ...(Array.isArray(d.items) ? d.items : [])]), url); }
+        renderEpisodeNavigation();
     } catch {
         if (requestId !== STATE.episodeRequestId) return;
         if (DOM.playerMessage) DOM.playerMessage.textContent = "Impossible de récupérer cet épisode.";
