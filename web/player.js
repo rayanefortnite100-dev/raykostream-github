@@ -69,8 +69,8 @@ window.RaykoUI = (() => {
 
         const row = el("div", "ry-row");
         const bPlay = btn("ry-play", I.play, "Lecture (espace)");
-        const bBack = btn("", I.back, "Reculer de 10 s");
-        const bFwd = btn("", I.fwd, "Avancer de 10 s");
+        const bBack = btn("ry-skip", I.back, "Reculer de 10 s");
+        const bFwd = btn("ry-skip", I.fwd, "Avancer de 10 s");
         const bMute = btn("ry-mute", I.vol, "Son (m)");
         const vol = el("input", "ry-vol");
         vol.type = "range"; vol.min = 0; vol.max = 1; vol.step = 0.02; vol.value = 1;
@@ -118,13 +118,33 @@ window.RaykoUI = (() => {
             video.currentTime = Math.max(0, Math.min(dur() || Infinity, video.currentTime + d));
             flash((d > 0 ? "+" : "") + d + " s");
         }
-        function fsActive() { return document.fullscreenElement === root || document.webkitFullscreenElement === root; }
-        function toggleFs() {
-            if (fsActive()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-            else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
-            else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-            else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        let pseudoFs = false;
+        function fsActive() { return pseudoFs || document.fullscreenElement === root || document.webkitFullscreenElement === root; }
+        function setFsUI() {
+            const a = fsActive();
+            root.classList.toggle("ry-fullscreen", a);
+            document.documentElement.classList.toggle("ry-noscroll", pseudoFs);
+            bFs.innerHTML = a ? I.fsx : I.fs;
+            styleSubs();
         }
+        function lockLandscape() { try { screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (_) {} }
+        function unlockOrientation() { try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (_) {} }
+        function enterFs() {
+            const req = root.requestFullscreen || root.webkitRequestFullscreen;
+            if (req) {
+                let p; try { p = req.call(root); } catch (_) { p = Promise.reject(); }
+                if (p && p.then) p.then(lockLandscape).catch(() => { pseudoFs = true; setFsUI(); });
+                else lockLandscape();
+            } else if (video.webkitEnterFullscreen) {
+                video.webkitEnterFullscreen();      // iPhone : lecteur natif plein écran
+            } else { pseudoFs = true; setFsUI(); }
+        }
+        function exitFs() {
+            if (pseudoFs) { pseudoFs = false; setFsUI(); return; }
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            unlockOrientation();
+        }
+        function toggleFs() { if (fsActive()) exitFs(); else enterFs(); }
         function updateVol() {
             const m = video.muted || video.volume === 0;
             bMute.innerHTML = m ? I.mute : I.vol;
@@ -173,8 +193,16 @@ window.RaykoUI = (() => {
 
         // clic : lecture/pause ; double clic : plein écran
         let clickT = null;
-        video.addEventListener("click", () => {
-            if (clickT) { clearTimeout(clickT); clickT = null; toggleFs(); return; }
+        video.addEventListener("click", ev => {
+            if (clickT) {
+                clearTimeout(clickT); clickT = null;
+                const r = video.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width;
+                const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+                if (coarse && x < 0.33) seekBy(-10);
+                else if (coarse && x > 0.67) seekBy(10);
+                else toggleFs();
+                return;
+            }
             clickT = setTimeout(() => { clickT = null; toggle(); }, 220);
         });
         bigPlay.addEventListener("click", toggle);
@@ -326,12 +354,8 @@ window.RaykoUI = (() => {
         bNext.addEventListener("click", () => { if (nextFn) nextFn(); });
         let nextFn = null;
 
-        document.addEventListener("fullscreenchange", () => {
-            const a = fsActive();
-            root.classList.toggle("ry-fullscreen", a);
-            styleSubs();
-            bFs.innerHTML = a ? I.fsx : I.fs;
-        });
+        document.addEventListener("fullscreenchange", setFsUI);
+        document.addEventListener("webkitfullscreenchange", setFsUI);
 
         // barre de progression : clic, glisser, aperçu du temps au survol
         function ratio(e) {
@@ -373,7 +397,8 @@ window.RaykoUI = (() => {
             if (e.target.tagName === "INPUT" && e.target !== vol) return;
             const k = e.key.toLowerCase();
             e.stopPropagation(); // évite que le gestionnaire global rejoue la même touche
-            if (e.code === "Space" || k === "k") { e.preventDefault(); toggle(); }
+            if (k === "escape" && pseudoFs) { exitFs(); }
+            else if (e.code === "Space" || k === "k") { e.preventDefault(); toggle(); }
             else if (k === "arrowright" || k === "l") { e.preventDefault(); seekBy(k === "l" ? 10 : 5); }
             else if (k === "arrowleft" || k === "j") { e.preventDefault(); seekBy(k === "j" ? -10 : -5); }
             else if (k === "arrowup") { e.preventDefault(); video.volume = Math.min(1, video.volume + 0.05); video.muted = false; flash(Math.round(video.volume * 100) + "%"); }
