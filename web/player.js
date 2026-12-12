@@ -212,7 +212,9 @@ window.RaykoUI = (() => {
                 subBox.appendChild(line);
             });
         }
+        let subHook = null;
         function selectTrack(t) {
+            if (subHook) { try { subHook(t || null, t ? tracks().indexOf(t) : -1); } catch (_) {} }
             tracks().forEach(x => { if (x !== t) { x.oncuechange = null; x.mode = "disabled"; } });
             current = t || null;
             if (t) {
@@ -392,6 +394,7 @@ window.RaykoUI = (() => {
                 bNext.querySelector("span").textContent = label || "";
                 bNext.title = label || "";
             },
+            setSubtitleHook(fn) { subHook = fn; },
             setLanguages(list) { langs = list || []; if (menu.classList.contains("open")) renderMenu(); },
             resetSubs() {
                 extra.forEach(t => t.remove()); extra = []; current = null; subBox.textContent = "";
