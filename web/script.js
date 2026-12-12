@@ -1509,20 +1509,30 @@ function collectSources(list) {
 }
 
 function updateLanguageMenu(sources, currentUrl) {
+    if (sources) STATE.sources = sources;
+    if (currentUrl) STATE.currentSourceUrl = currentUrl;
     const ui = DOM.video && DOM.video._ryRoot;
     if (!ui || !ui._ry) return;
-    STATE.sources = sources || [];
-    STATE.currentSourceUrl = currentUrl || "";
-    const items = STATE.sources.map(s => ({
-        label: s.label,
+    const hls = STATE.hls;
+    const items = [];
+    const versions = STATE.sources || [];
+    const audios = hls && Array.isArray(hls.audioTracks) ? hls.audioTracks : [];
+    if (versions.length > 1) versions.forEach(s => items.push({
+        label: audios.length > 1 ? `Version : ${s.label}` : s.label,
         active: s.url === STATE.currentSourceUrl,
         onSelect: () => {
             const v = DOM.video; const t = v.currentTime || 0; const wasPlaying = !v.paused;
+            STATE.currentSourceUrl = s.url;
             setPlayerSource(s.url, { resumeAt: t, keepSources: true, autoplay: wasPlaying });
-            updateLanguageMenu(STATE.sources, s.url);
+            updateLanguageMenu();
         }
     }));
-    ui._ry.setLanguages(items.length > 1 ? items : []);
+    if (audios.length > 1) audios.forEach((a, i) => items.push({
+        label: (versions.length > 1 ? "Audio : " : "") + (a.name || (a.lang || "").toUpperCase() || `Piste ${i + 1}`),
+        active: hls.audioTrack === i,
+        onSelect: () => { hls.audioTrack = i; updateLanguageMenu(); }
+    }));
+    ui._ry.setLanguages(items);
 }
 
 function setPlayerSource(url, opts = {}) {
@@ -1538,8 +1548,20 @@ function setPlayerSource(url, opts = {}) {
 
     const isHLS = /\.m3u8($|\?)/i.test(url);
     if (isHLS && window.Hls && Hls.isSupported()) {
-        const hls = new Hls();
+        const hls = new Hls({ subtitleDisplay: false });
         STATE.hls = hls;
+        DOM.video._ryRoot?._ry?.setSubtitleHook((tr, idx) => {
+            if (STATE.hls !== hls) return;
+            if (!tr) { hls.subtitleTrack = -1; return; }
+            const list = hls.subtitleTracks || [];
+            let i = list.findIndex(x => (x.name && x.name === tr.label) || (x.lang && x.lang === tr.language && x.name === tr.label));
+            if (i < 0) i = idx;
+            hls.subtitleTrack = i;
+        });
+        const refreshLangs = () => updateLanguageMenu();
+        hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, refreshLangs);
+        hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, refreshLangs);
+        hls.on(Hls.Events.MANIFEST_PARSED, refreshLangs);
         hls.loadSource(url);
         hls.attachMedia(DOM.video);
         hls.on(Hls.Events.MANIFEST_PARSED, function() {
