@@ -14,6 +14,7 @@
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.11/dist/hls.min.js"></script>
     
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/player.css">
 </head>
 
 <body>
@@ -215,8 +216,7 @@
             </div>
             <div class="player-wrapper">
                 <video id="raykoPlayer"
-                    controls preload="metadata" playsinline>
-                    <p class="vjs-no-js">Active JavaScript pour utiliser le lecteur vidéo.</p>
+                    preload="metadata" playsinline>
                 </video>
                 <div id="playerMessage" class="player-message"></div>
             </div>
@@ -236,6 +236,7 @@
     </footer>
 
     <!-- Player.js et Script.js -->
+    <script src="/player.js" defer></script>
     <script src="/script.js" defer></script>
 
     <style>

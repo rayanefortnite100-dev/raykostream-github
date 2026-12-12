@@ -199,9 +199,6 @@ kbd { position: absolute; right: 12px; padding: 3px 7px; border: 1px solid var(-
 #closePlayerButton:hover { border-color: var(--danger); background: rgba(251, 113, 133, 0.1); color: var(--danger); }
 #playerMessage { margin-top: 12px; color: var(--muted); font-size: 13px; }
 
-/* Le lecteur custom RaykoPlayer prend le relais, on cache juste Video.js */
-.video-js { width: 100%; overflow: hidden; border-radius: 10px; background: #000; font-family: inherit; }
-.video-js .vjs-control-bar { display: none !important; } /* Si Video.js est chargé, on cache ses contrôles */
 
 .episode-navigation { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
 .episode-navigation > span { color: var(--text-soft); font-size: 13px; font-weight: 700; letter-spacing: 0.5px; text-align: center; flex: 1; }

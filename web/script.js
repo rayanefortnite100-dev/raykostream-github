@@ -1403,20 +1403,20 @@ function initializePlayer() {
     const v = DOM.video;
     const handlers = {};
 
+    const ui = window.RaykoUI ? RaykoUI.attach(v) : null;
+
     STATE.player = {
         el() { return v; },
         play() { return v.play(); },
         pause() { v.pause(); },
-        get paused() { return v.paused; },
-        get playing() { return !v.paused; },
-        get currentTime() { return v.currentTime; },
-        set currentTime(val) { v.currentTime = val; },
-        get duration() { return v.duration || 0; },
-        get readyState() { return v.readyState >= 1 ? 1 : 0; },
-        get volume() { return v.volume; },
-        set volume(val) { v.volume = val; },
-        get muted() { return v.muted; },
-        set muted(val) { v.muted = val; },
+        paused() { return v.paused; },
+        playing() { return !v.paused; },
+        currentTime(val) { if (val === undefined) return v.currentTime; v.currentTime = val; },
+        duration() { return v.duration || 0; },
+        readyState() { return v.readyState >= 1 ? 1 : 0; },
+        volume(val) { if (val === undefined) return v.volume; v.volume = val; },
+        muted(val) { if (val === undefined) return v.muted; v.muted = val; },
+        setTitle(t) { if (ui && ui._ry) ui._ry.setTitle(t); },
         src(obj) {
             const s = obj && obj.src ? obj.src : obj;
             const t = obj && obj.type ? obj.type : "";
@@ -1432,10 +1432,11 @@ function initializePlayer() {
         },
         reset() {
             try { v.pause(); } catch (_) {}
-            v.src = "";
+            v.removeAttribute("src");
+            v.querySelectorAll("source").forEach(x => x.remove());
             v.load();
         },
-        on(type, fn) { (handlers[type] = handlers[type] || []).push(fn); },
+        on(type, fn) { (handlers[type] = handlers[type] || []).push(fn); v.addEventListener(type, fn); },
         once(type, fn) {
             const onceFn = (d) => { this.off(type, onceFn); fn(d); };
             this.on(type, onceFn);
@@ -1443,13 +1444,14 @@ function initializePlayer() {
         off(type, fn) {
             if (!handlers[type]) return;
             handlers[type] = handlers[type].filter(f => f !== fn);
+            v.removeEventListener(type, fn);
         },
         showNext() {},
-        requestFullscreen() { return v.requestFullscreen?.(); },
+        requestFullscreen() { return (ui || v).requestFullscreen?.(); },
         exitFullscreen() { return document.exitFullscreen?.(); },
-        get isFullscreen() { return !!document.fullscreenElement; },
+        isFullscreen() { return !!document.fullscreenElement; },
         toggleFullscreen() {
-            if (!document.fullscreenElement) v.requestFullscreen?.();
+            if (!document.fullscreenElement) (ui || v).requestFullscreen?.();
             else document.exitFullscreen?.();
         }
     };
