@@ -1720,8 +1720,8 @@ async function playEpisode(seasonNumber, episodeNumber, options = {}) {
     STATE.currentSeason = seasonNumber; STATE.currentEpisode = episodeNumber;
     if (!options.fromRoute) pushUrl(buildWatchUrl(getMediaTitle(STATE.currentSheet), seasonNumber, episodeNumber));
     const ep = STATE.currentEpisodes.find((i, idx) => getEpisodeNumber(i, idx) === episodeNumber);
-    const title = ep ? getEpisodeTitle(ep, 0) : `Épisode ${episodeNumber}`;
-    openPlayer(`${getMediaTitle(STATE.currentSheet)} — Saison ${seasonNumber}, ${title}`);
+    const epName = ep ? (ep.title || ep.name || ep.episode_title || "") : "";
+    openPlayer(`${getMediaTitle(STATE.currentSheet)} — Saison ${seasonNumber}, Épisode ${episodeNumber}${epName ? ` — ${epName}` : ""}`);
     try {
         const r = await apiRequest(CONFIG.ENDPOINTS.EPISODE(id, seasonNumber, episodeNumber));
         if (requestId !== STATE.episodeRequestId) return;
