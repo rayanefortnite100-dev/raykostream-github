@@ -13,6 +13,7 @@
     <!-- HLS.js pour lire les flux TV en direct -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.11/dist/hls.min.js"></script>
     
+    <link rel="stylesheet" href="/player.css">
     <link rel="stylesheet" href="/style.css">
 </head>
 
@@ -215,7 +216,7 @@
             </div>
             <div class="player-wrapper">
                 <video id="raykoPlayer"
-                    controls preload="metadata" playsinline>
+                    preload="metadata" playsinline>
                     <p class="vjs-no-js">Active JavaScript pour utiliser le lecteur vidéo.</p>
                 </video>
                 <div id="playerMessage" class="player-message"></div>
@@ -236,6 +237,7 @@
     </footer>
 
     <!-- Player.js et Script.js -->
+    <script src="/player.js" defer></script>
     <script src="/script.js" defer></script>
 
     <style>
