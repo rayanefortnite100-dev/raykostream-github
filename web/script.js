@@ -558,6 +558,62 @@ function saveResumeEntries(e, immediate = false) {
     try {
         localStorage.setItem(RESUME_KEY, JSON.stringify(e.slice(0, RESUME_MAX)));
     } catch {}
+    if (immediate) pushResumeToServer(true); else scheduleResumePush();
+}
+
+function scheduleResumePush() {
+    if (!STATE.auth || !STATE.auth.authenticated) return;
+    const now = Date.now();
+    if (now - lastResumePush >= 3000) {
+        lastResumePush = now;
+        pushResumeToServer();
+        return;
+    }
+    if (resumePushTimer) clearTimeout(resumePushTimer);
+    resumePushTimer = setTimeout(() => {
+        lastResumePush = Date.now();
+        pushResumeToServer();
+    }, 3000 - (now - lastResumePush));
+}
+
+async function pushResumeToServer(immediate = false) {
+    if (!STATE.auth || !STATE.auth.authenticated) return;
+    try {
+        await fetch("/api/resume", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders() },
+            body: JSON.stringify({ entries: getResumeEntries(), immediate })
+        });
+    } catch (_) {}
+}
+
+async function loadResumeFromServer() {
+    if (!STATE.auth || !STATE.auth.authenticated) return;
+    try {
+        const r = await fetch("/api/resume", { headers: authHeaders() });
+        if (!r.ok) return;
+        const d = await r.json();
+        const remote = Array.isArray(d.entries) ? d.entries : [];
+        const local = getResumeEntries();
+
+        if (!remote.length) {
+            if (local.length) scheduleResumePush();
+            return;
+        }
+
+        const map = new Map();
+        remote.forEach(e => { if (e && e.key) map.set(e.key, e); });
+        local.forEach(e => {
+            if (!e || !e.key) return;
+            const ex = map.get(e.key);
+            if (!ex || (e.updatedAt || 0) > (ex.updatedAt || 0)) map.set(e.key, e);
+        });
+
+        const merged = [...map.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        try { localStorage.setItem(RESUME_KEY, JSON.stringify(merged.slice(0, RESUME_MAX))); } catch {}
+        renderResumeGrid();
+        scheduleResumePush();
+    } catch (_) {}
 }
 
 function makeResumeKey(id, type) {
