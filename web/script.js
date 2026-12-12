@@ -1810,6 +1810,9 @@ function showCatalog() {
 async function checkAPI() { try { await apiRequest(CONFIG.ENDPOINTS.SEARCH("test")); setApiStatus(true); } catch { setApiStatus(false); } }
 
 async function initializeRaykoStream() {
+    // 0. Top 10 (accueil)
+    if (document.getElementById("top10Grid")) loadTop10();
+
     // 1. Reprendre
     renderResumeGrid();
     document.getElementById("resumeClearAll")?.addEventListener("click", () => { 
