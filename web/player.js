@@ -12,6 +12,7 @@ window.RaykoUI = (() => {
         fs: "<svg viewBox='0 0 24 24'><path d='M7 14H5v5h5v-2H7v-3zM5 10h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z'/></svg>",
         fsx: "<svg viewBox='0 0 24 24'><path d='M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z'/></svg>",
         pip: "<svg viewBox='0 0 24 24'><path d='M19 7h-8v6h8V7zm2-4H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H3V5h18v14z'/></svg>",
+        next: "<svg viewBox='0 0 24 24'><path d='M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z'/></svg>",
         gear: "<svg viewBox='0 0 24 24'><path d='M19.4 13a7.800 7.800 0 0 0 0-2l2.100-1.600-2-3.500-2.500 1a7.300 7.300 0 0 0-1.700-1L15 3h-4l-.4 2.900c-.6.3-1.200.6-1.700 1l-2.500-1-2 3.500L6.600 11a7.800 7.800 0 0 0 0 2l-2.100 1.600 2 3.500 2.500-1c.5.4 1.100.7 1.700 1L11 21h4l.4-2.900c.6-.3 1.200-.6 1.700-1l2.500 1 2-3.500L19.400 13zM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'/></svg>"
     };
     const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -76,21 +77,22 @@ window.RaykoUI = (() => {
         vol.setAttribute("aria-label", "Volume");
         const time = el("div", "ry-time", "0:00 / 0:00");
         const spacer = el("div", "ry-spacer");
-        const bSpeed = btn("ry-speed", I.gear, "Vitesse");
+        const bNext = el("button", "ry-nextbtn", I.next + "<span></span>");
+        bNext.type = "button";
+        bNext.style.display = "none";
+        const bSet = btn("ry-set", I.gear, "Paramètres");
         const menu = el("div", "ry-menu");
-        RATES.forEach(r => {
-            const o = el("button", "ry-opt", r === 1 ? "Normale" : r + "x");
-            o.type = "button"; o.dataset.rate = r;
-            menu.appendChild(o);
-        });
+        const setWrap = el("div", "ry-speedwrap");
+        setWrap.append(menu, bSet);
+        const subBox = el("div", "ry-subs");
         const bPip = btn("ry-pip", I.pip, "Picture-in-picture");
         const bFs = btn("ry-fs", I.fs, "Plein écran (f)");
         if (!document.pictureInPictureEnabled) bPip.style.display = "none";
         const speedWrap = el("div", "ry-speedwrap");
-        speedWrap.append(menu, bSpeed);
-        row.append(bPlay, bBack, bFwd, bMute, vol, time, spacer, speedWrap, bPip, bFs);
+        
+        row.append(bPlay, bBack, bFwd, bMute, vol, time, spacer, bNext, setWrap, bPip, bFs);
         controls.append(progress, row);
-        root.append(title, spinner, bigPlay, toast, controls);
+        root.append(title, spinner, bigPlay, toast, subBox, controls);
 
         let hideT = null, dragging = false, toastT = null;
         const dur = () => (isFinite(video.duration) ? video.duration : 0);
@@ -186,19 +188,137 @@ window.RaykoUI = (() => {
         });
         bMute.addEventListener("click", () => { video.muted = !video.muted; if (!video.muted && video.volume === 0) video.volume = 0.5; });
         vol.addEventListener("input", () => { video.muted = false; video.volume = Number(vol.value); });
-        bSpeed.addEventListener("click", () => menu.classList.toggle("open"));
-        menu.addEventListener("click", e => {
-            const o = e.target.closest(".ry-opt"); if (!o) return;
-            video.playbackRate = Number(o.dataset.rate);
-            menu.classList.remove("open");
-            flash(o.textContent);
+        // ---------- sous-titres ----------
+        const SK = "rayko.subs";
+        const prefs = Object.assign({ size: 100, color: "#ffffff", bg: 0.6, lang: "", on: false },
+            (() => { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (_) { return {}; } })());
+        const savePrefs = () => { try { localStorage.setItem(SK, JSON.stringify(prefs)); } catch (_) {} };
+        let extra = [];            // pistes ajoutées (API ou fichier)
+        let current = null;        // TextTrack actif
+        const tracks = () => Array.from(video.textTracks).filter(t => t.kind === "subtitles" || t.kind === "captions" || t.kind === "");
+        const tlabel = t => t.label || (t.language ? t.language.toUpperCase() : "Piste " + (tracks().indexOf(t) + 1));
+        function styleSubs() {
+            subBox.style.fontSize = "max(12px, " + (prefs.size / 100) * 2.6 + "cqw)";
+            subBox.style.setProperty("--sc", prefs.color);
+            subBox.style.setProperty("--sb", "rgba(0,0,0," + prefs.bg + ")");
+        }
+        function renderCues() {
+            subBox.textContent = "";
+            if (!current || current.mode === "disabled") return;
+            const cues = current.activeCues ? Array.from(current.activeCues) : [];
+            cues.forEach(c => {
+                const line = el("div", "ry-subline");
+                line.textContent = (c.text || "").replace(/<[^>]+>/g, "");
+                subBox.appendChild(line);
+            });
+        }
+        function selectTrack(t) {
+            tracks().forEach(x => { if (x !== t) { x.oncuechange = null; x.mode = "disabled"; } });
+            current = t || null;
+            if (t) {
+                t.mode = "hidden";
+                t.oncuechange = renderCues;
+                prefs.on = true; prefs.lang = t.language || tlabel(t);
+            } else prefs.on = false;
+            savePrefs(); renderCues(); styleSubs();
+        }
+        function autoSelect() {
+            if (current || !prefs.on) return;
+            const list = tracks();
+            const t = list.find(x => (x.language || tlabel(x)) === prefs.lang) || list[0];
+            if (t) selectTrack(t);
+        }
+        function addTrack(url, label, lang) {
+            const tr = document.createElement("track");
+            tr.kind = "subtitles"; tr.label = label || "Sous-titres"; tr.srclang = lang || "";
+            tr.src = url; extra.push(tr); video.appendChild(tr);
+            tr.track.mode = "disabled";
+            return tr.track;
+        }
+        function srtToVtt(txt) {
+            return "WEBVTT\n\n" + txt.replace(/\r/g, "").replace(/^\uFEFF/, "").replace(/(\d+:\d\d:\d\d),(\d{3})/g, "$1.$2");
+        }
+        function pickFile() {
+            const inp = document.createElement("input");
+            inp.type = "file"; inp.accept = ".srt,.vtt";
+            inp.onchange = async () => {
+                const f = inp.files[0]; if (!f) return;
+                let txt = await f.text();
+                if (!/^\uFEFF?WEBVTT/.test(txt)) txt = srtToVtt(txt);
+                const url = URL.createObjectURL(new Blob([txt], { type: "text/vtt" }));
+                const t = addTrack(url, f.name.replace(/\.(srt|vtt)$/i, ""), "");
+                setTimeout(() => { selectTrack(t); flash("Sous-titres activés"); }, 50);
+            };
+            inp.click();
+        }
+        video.textTracks.addEventListener?.("addtrack", () => { autoSelect(); });
+
+        // ---------- panneau paramètres ----------
+        let page = "main";
+        function item(label, value, onclick, active) {
+            const o = el("button", "ry-opt" + (active ? " active" : ""));
+            o.type = "button";
+            o.innerHTML = "<span>" + label + "</span>" + (value != null ? "<em>" + value + "</em>" : "");
+            o.addEventListener("click", e => { e.stopPropagation(); onclick(); });
+            return o;
+        }
+        function header(text) {
+            const h = item("‹ " + text, null, () => { page = "main"; renderMenu(); });
+            h.classList.add("ry-menu-head");
+            return h;
+        }
+        function renderMenu() {
+            menu.textContent = "";
+            if (page === "main") {
+                menu.append(
+                    item("Vitesse", video.playbackRate === 1 ? "Normale" : video.playbackRate + "x", () => { page = "speed"; renderMenu(); }),
+                    item("Sous-titres", current ? tlabel(current) : "Désactivés", () => { page = "subs"; renderMenu(); })
+                );
+            } else if (page === "speed") {
+                menu.appendChild(header("Vitesse"));
+                RATES.forEach(r => menu.appendChild(item(r === 1 ? "Normale" : r + "x", null, () => {
+                    video.playbackRate = r; flash(r + "x"); page = "main"; renderMenu();
+                }, video.playbackRate === r)));
+            } else if (page === "subs") {
+                menu.appendChild(header("Sous-titres"));
+                menu.appendChild(item("Désactivés", null, () => { selectTrack(null); renderMenu(); }, !current));
+                tracks().forEach(t => menu.appendChild(item(tlabel(t), null, () => { selectTrack(t); renderMenu(); }, t === current)));
+                menu.appendChild(item("Ajouter un fichier (.srt, .vtt)…", null, pickFile));
+                menu.appendChild(item("Apparence", null, () => { page = "style"; renderMenu(); }));
+            } else if (page === "style") {
+                const back = header("Apparence");
+                back.addEventListener("click", e => { page = "subs"; renderMenu(); e.stopImmediatePropagation(); }, true);
+                menu.appendChild(back);
+                menu.appendChild(item("Taille", prefs.size + " %", () => {
+                    const sizes = [75, 100, 125, 150, 200];
+                    prefs.size = sizes[(sizes.indexOf(prefs.size) + 1) % sizes.length]; savePrefs(); styleSubs(); renderMenu();
+                }));
+                menu.appendChild(item("Couleur", prefs.color === "#ffffff" ? "Blanc" : prefs.color === "#fde047" ? "Jaune" : "Violet", () => {
+                    const cs = ["#ffffff", "#fde047", "#c084fc"];
+                    prefs.color = cs[(cs.indexOf(prefs.color) + 1) % cs.length]; savePrefs(); styleSubs(); renderMenu();
+                }));
+                menu.appendChild(item("Fond", Math.round(prefs.bg * 100) + " %", () => {
+                    const bs = [0, 0.4, 0.6, 0.85];
+                    prefs.bg = bs[(bs.indexOf(prefs.bg) + 1) % bs.length]; savePrefs(); styleSubs(); renderMenu();
+                }));
+            }
+        }
+        bSet.addEventListener("click", () => {
+            const open = !menu.classList.contains("open");
+            page = "main"; renderMenu();
+            menu.classList.toggle("open", open);
         });
-        video.addEventListener("ratechange", () => {
-            menu.querySelectorAll(".ry-opt").forEach(o => o.classList.toggle("active", Number(o.dataset.rate) === video.playbackRate));
-        });
+        menu.addEventListener("click", e => e.stopPropagation());
+        video.addEventListener("ratechange", () => { if (menu.classList.contains("open")) renderMenu(); });
+        styleSubs();
+
+        bNext.addEventListener("click", () => { if (nextFn) nextFn(); });
+        let nextFn = null;
+
         document.addEventListener("fullscreenchange", () => {
             const a = fsActive();
             root.classList.toggle("ry-fullscreen", a);
+            styleSubs();
             bFs.innerHTML = a ? I.fsx : I.fs;
         });
 
@@ -257,6 +377,19 @@ window.RaykoUI = (() => {
 
         root._ry = {
             setTitle(t) { title.textContent = t || ""; },
+            setNext(label, fn) {
+                nextFn = label ? fn : null;
+                bNext.style.display = label ? "" : "none";
+                bNext.querySelector("span").textContent = label || "";
+                bNext.title = label || "";
+            },
+            resetSubs() {
+                extra.forEach(t => t.remove()); extra = []; current = null; subBox.textContent = "";
+            },
+            setSubtitles(list) {
+                (list || []).forEach(s => addTrack(s.url, s.label, s.lang));
+                setTimeout(autoSelect, 80);
+            },
             toggleFs, fsActive
         };
         return root;

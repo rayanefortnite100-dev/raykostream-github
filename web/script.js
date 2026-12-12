@@ -1472,9 +1472,29 @@ function initializePlayer() {
     return STATE.player;
 }
 
+function getSubtitles(response) {
+    const data = getData(response) || {};
+    const lists = [data.subtitles, data.captions, data.tracks, data.items && data.items.subtitles, data.items && data.items.tracks];
+    const out = [];
+    lists.filter(Array.isArray).flat().forEach(x => {
+        const u = typeof x === "string" ? x : x && (x.url || x.file || x.src);
+        if (u && /^https:\/\//i.test(u)) out.push({ url: u, label: (x && (x.label || x.name || x.lang || x.language)) || "Sous-titres", lang: (x && (x.lang || x.language)) || "" });
+    });
+    return out;
+}
+
+function applySubtitles(response) {
+    const ui = DOM.video && DOM.video._ryRoot;
+    if (!ui || !ui._ry) return;
+    ui._ry.resetSubs();
+    const subs = getSubtitles(response);
+    if (subs.length) ui._ry.setSubtitles(subs);
+}
+
 function setPlayerSource(url) {
     const player = initializePlayer();
     if (!player) return;
+    try { DOM.video._ryRoot?._ry?.resetSubs(); DOM.video._ryRoot?._ry?.setNext(null); } catch (_) {}
     if (!isAuthorizedMediaUrl(url)) { if (DOM.playerMessage) DOM.playerMessage.textContent = "Source non autorisée."; return; }
 
     if (STATE.hls) { try { STATE.hls.destroy(); } catch(_) {} STATE.hls = null; }
@@ -1644,7 +1664,7 @@ async function playEpisode(seasonNumber, episodeNumber, options = {}) {
         const r = await apiRequest(CONFIG.ENDPOINTS.EPISODE(id, seasonNumber, episodeNumber));
         if (requestId !== STATE.episodeRequestId) return;
         const url = getStreamUrl(r); if (!url) throw new Error("Aucune source.");
-        setPlayerSource(url); renderEpisodeNavigation();
+        setPlayerSource(url); applySubtitles(r); renderEpisodeNavigation();
     } catch {
         if (requestId !== STATE.episodeRequestId) return;
         if (DOM.playerMessage) DOM.playerMessage.textContent = "Impossible de récupérer cet épisode.";
@@ -1671,6 +1691,23 @@ async function navigateEpisode(direction) {
     }
 }
 
+function getNextEpisodeInfo() {
+    const seasons = STATE.seasonNumbers || [], cs = STATE.currentSeason, ce = STATE.currentEpisode;
+    const nums = (STATE.currentEpisodes || []).map((e, i) => getEpisodeNumber(e, i)).sort((a, b) => a - b);
+    const idx = nums.indexOf(ce);
+    if (idx !== -1 && idx < nums.length - 1) return { s: cs, e: nums[idx + 1] };
+    const nextS = seasons[seasons.indexOf(cs) + 1];
+    if (nextS !== undefined) return { s: nextS, e: 1 };
+    return null;
+}
+
+function updatePlayerNextButton() {
+    const ui = DOM.video && DOM.video._ryRoot;
+    if (!ui || !ui._ry) return;
+    const n = getNextEpisodeInfo();
+    ui._ry.setNext(n ? `Épisode suivant · S${n.s} E${n.e}` : null, () => navigateEpisode(1));
+}
+
 function renderEpisodeNavigation() {
     let nav = document.getElementById("episodeNavigation");
     if (!nav) { nav = document.createElement("div"); nav.id = "episodeNavigation"; nav.className = "episode-navigation"; DOM.playerSection?.appendChild(nav); }
@@ -1680,6 +1717,7 @@ function renderEpisodeNavigation() {
         <button id="nextEpisodeButton" type="button">Suivant ▶</button>`;
     document.getElementById("previousEpisodeButton")?.addEventListener("click", () => navigateEpisode(-1));
     document.getElementById("nextEpisodeButton")?.addEventListener("click", () => navigateEpisode(1));
+    updatePlayerNextButton();
     ensureDownloadPanel();
 }
 
